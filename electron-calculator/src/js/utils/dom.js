@@ -7,7 +7,7 @@
  * @param {string} id
  * @returns {HTMLElement}
  */
-export const $ = (id) => document.getElementById(id);
+export const $ = id => document.getElementById(id);
 
 /**
  * 防抖函数
@@ -16,11 +16,11 @@ export const $ = (id) => document.getElementById(id);
  * @returns {Function}
  */
 export function debounce(fn, delay) {
-    let timer;
-    return function (...args) {
-        clearTimeout(timer);
-        timer = setTimeout(() => fn.apply(this, args), delay);
-    };
+  let timer;
+  return function (...args) {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn.apply(this, args), delay);
+  };
 }
 
 /**
@@ -30,8 +30,8 @@ export function debounce(fn, delay) {
  * @param {string} html
  */
 export function setResultHTML(id, html) {
-    const el = $(id);
-    if (el) el.innerHTML = html;
+  const el = $(id);
+  if (el) el.innerHTML = html;
 }
 
 /**
@@ -40,8 +40,8 @@ export function setResultHTML(id, html) {
  * @param {string} text
  */
 export function setResultText(id, text) {
-    const el = $(id);
-    if (el) el.textContent = text;
+  const el = $(id);
+  if (el) el.textContent = text;
 }
 
 /**
@@ -51,10 +51,10 @@ export function setResultText(id, text) {
  * @returns {number}
  */
 export function getInputValue(id, defaultValue = 0) {
-    const el = $(id);
-    if (!el) return defaultValue;
-    const v = parseFloat(el.value);
-    return isNaN(v) ? defaultValue : v;
+  const el = $(id);
+  if (!el) return defaultValue;
+  const v = parseFloat(el.value);
+  return isNaN(v) ? defaultValue : v;
 }
 
 /**
@@ -64,6 +64,6 @@ export function getInputValue(id, defaultValue = 0) {
  * @returns {string}
  */
 export function getInputText(id, defaultValue = '') {
-    const el = $(id);
-    return el ? el.value.trim() : defaultValue;
+  const el = $(id);
+  return el ? el.value.trim() : defaultValue;
 }
