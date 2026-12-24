@@ -1,8 +1,12 @@
 {
-  "name": "calculator-plugin",
-  "version": "1.0.0",
-  "description": "计算器 uTools 插件",
-  "main": "preload.js",
+  "name": "advanced-calculator-plugin",
+  "version": "1.1.0",
+  "private": true,
+  "description": "高级计算器 uTools 插件（uTools 入口见 plugin.json 的 main 字段）",
+  "main": "index.html",
   "author": "ATboy-web",
-  "license": "MIT"
+  "license": "MIT",
+  "scripts": {
+    "check": "node ../../scripts/check-plugin.js"
+  }
 }

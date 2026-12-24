@@ -93,6 +93,42 @@ jobs:
             node --check "$f" 2>/dev/null && echo "  ✓ $f" || echo "  ✗ ERROR in $f"
           done
 
+  plugin:
+    name: uTools Plugin Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Validate plugin manifest
+        run: |
+          node -e "
+            const fs = require('fs');
+            const cfg = JSON.parse(fs.readFileSync('calculator-plugin/plugin.json', 'utf8'));
+            if (!/\.html$/.test(cfg.main)) { console.error('main must be an html file'); process.exit(1); }
+            if (!/\.js$/.test(cfg.preload)) { console.error('preload must be a js file'); process.exit(1); }
+            if (!Array.isArray(cfg.features) || cfg.features.length === 0) { console.error('features missing'); process.exit(1); }
+            for (const f of cfg.features) {
+              if (!f.code || !Array.isArray(f.cmds)) { console.error('bad feature', f); process.exit(1); }
+              if (f.cmds.length > 5) { console.error(f.code, 'has more than 5 commands'); process.exit(1); }
+            }
+            console.log('plugin.json OK, version', cfg.version, ', features', cfg.features.length);
+          "
+
+      - name: Check JavaScript syntax
+        run: |
+          for f in calculator-plugin/preload.js calculator-plugin/js/*.js calculator-plugin/test.js; do
+            node --check "$f" || exit 1
+            echo "  ok $f"
+          done
+
+      - name: Run plugin regression tests
+        run: node calculator-plugin/test.js
+
   security:
     name: Security Audit
     runs-on: ubuntu-latest

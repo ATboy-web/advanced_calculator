@@ -1,106 +1,207 @@
 // ===== Number Theory =====
 const numbertheory = {
-    type: 'prime',
-    setType(t, btn) {
-        this.type = t;
-        document.querySelectorAll('#panel-numbertheory .eq-type button').forEach(b => b.classList.remove('active'));
-        if (btn) btn.classList.add('active');
-        this.renderInputs();
-    },
-    renderInputs() {
-        const el = document.getElementById('ntInputs');
-        if (!el) return;
-        const inputs = {
-            prime: [{ id: 'nt_n', label: 'n', ph: '17' }],
-            primeFactor: [{ id: 'nt_n', label: 'n', ph: '360' }],
-            gcd: [{ id: 'nt_a', label: 'a', ph: '12' }, { id: 'nt_b', label: 'b', ph: '18' }],
-            modpow: [{ id: 'nt_base', label: '底数', ph: '2' }, { id: 'nt_exp', label: '指数', ph: '10' }, { id: 'nt_mod', label: '模数', ph: '1000' }],
-            euler: [{ id: 'nt_n', label: 'n', ph: '12' }],
-            fibonacci: [{ id: 'nt_n', label: 'n', ph: '10' }]
-        };
-        el.innerHTML = (inputs[this.type] || []).map(i =>
-            `<div class="eq-input"><label>${i.label}</label><input id="${i.id}" placeholder="${i.ph}"></div>`
-        ).join('');
-    },
-    isPrime(n) {
-        if (n < 2) return false;
-        if (n < 4) return true;
-        if (n % 2 === 0 || n % 3 === 0) return false;
-        for (let i = 5; i * i <= n; i += 6) if (n % i === 0 || n % (i + 2) === 0) return false;
-        return true;
-    },
-    primeFactors(n) {
-        const factors = [];
-        for (let d = 2; d * d <= n; d++) { while (n % d === 0) { factors.push(d); n /= d; } }
-        if (n > 1) factors.push(n);
-        return factors;
-    },
-    gcd(a, b) { while (b) { [a, b] = [b, a % b]; } return Math.abs(a); },
-    lcm(a, b) { return Math.abs(a * b) / this.gcd(a, b); },
-    eulerPhi(n) {
-        let result = n;
-        for (let d = 2; d * d <= n; d++) {
-            if (n % d === 0) { while (n % d === 0) n /= d; result -= result / d; }
-        }
-        if (n > 1) result -= result / n;
-        return Math.round(result);
-    },
-    modpow(base, exp, mod) {
-        let result = 1; base = base % mod;
-        while (exp > 0) { if (exp % 2 === 1) result = (result * base) % mod; exp = Math.floor(exp / 2); base = (base * base) % mod; }
-        return result;
-    },
-    fibonacci(n) {
-        if (n <= 0) return 0;
-        if (n === 1) return 1;
-        let a = 0, b = 1;
-        for (let i = 2; i <= n; i++) { [a, b] = [b, a + b]; }
-        return b;
-    },
-    calculate() {
-        const g = id => parseInt(document.getElementById(id)?.value || '0');
-        const el = document.getElementById('ntResult');
-        if (!el) return;
-        let r = '';
-        try {
-            switch (this.type) {
-                case 'prime': {
-                    const n = g('nt_n');
-                    r = this.isPrime(n) ? `${n} 是素数` : `${n} 不是素数\n分解: ${this.primeFactors(n).join(' × ')}`;
-                    break;
-                }
-                case 'primeFactor': {
-                    const n = g('nt_n'), factors = this.primeFactors(n);
-                    const counts = {};
-                    factors.forEach(f => counts[f] = (counts[f] || 0) + 1);
-                    r = `${n} = ` + Object.entries(counts).map(([k, v]) => v > 1 ? `${k}^${v}` : k).join(' × ');
-                    break;
-                }
-                case 'gcd': {
-                    const a = g('nt_a'), b = g('nt_b');
-                    r = `GCD(${a},${b}) = ${this.gcd(a, b)}\nLCM(${a},${b}) = ${this.lcm(a, b)}`;
-                    break;
-                }
-                case 'modpow': {
-                    const base = g('nt_base'), exp = g('nt_exp'), mod = g('nt_mod');
-                    r = `${base}^${exp} mod ${mod} = ${this.modpow(base, exp, mod)}`;
-                    break;
-                }
-                case 'euler': {
-                    const n = g('nt_n');
-                    r = `φ(${n}) = ${this.eulerPhi(n)}`;
-                    break;
-                }
-                case 'fibonacci': {
-                    const n = g('nt_n');
-                    const seq = [];
-                    for (let i = 0; i <= Math.min(n, 25); i++) seq.push(this.fibonacci(i));
-                    r = `F(${n}) = ${this.fibonacci(n)}\n前 ${Math.min(n + 1, 26)} 项:\n${seq.join(', ')}`;
-                    break;
-                }
-            }
-        } catch (e) { r = '错误: ' + e.message; }
-        el.textContent = r;
-        el.style.display = 'block';
+  type: 'prime',
+  setType(t, btn){
+    this.type = t;
+    document.querySelectorAll('#panel-numbertheory .eq-type button').forEach(b => b.classList.remove('active'));
+    if(btn) btn.classList.add('active');
+    this.renderInputs();
+  },
+  fields(){
+    return {
+      prime: [{id:'nt_n', key:'lblN', opts:{min:0}}],
+      primeFactor: [{id:'nt_n', key:'lblN', opts:{min:1}}],
+      gcd: [{id:'nt_a', key:'lblN', opts:{min:0}}, {id:'nt_b', key:'lblK', opts:{min:0}}],
+      modpow: [{id:'nt_base', key:'lblBase'}, {id:'nt_exp', key:'lblExponent', opts:{min:0}}, {id:'nt_mod', key:'lblModulus', opts:{min:1}}],
+      euler: [{id:'nt_n', key:'lblN', opts:{min:1}}],
+      fibonacci: [{id:'nt_n', key:'lblN', opts:{min:0, max:100000}}]
+    };
+  },
+  renderInputs(){
+    const el = document.getElementById('ntInputs');
+    if(!el) return;
+    const list = this.fields()[this.type] || [];
+    el.innerHTML = list.map(f =>
+      `<div class="eq-input"><label>${Util.esc(i18n.t(f.key))}</label><input id="${f.id}" inputmode="numeric" placeholder="0"></div>`
+    ).join('');
+  },
+  // Deterministic Miller-Rabin for 64-bit range
+  isPrimeBig(n){
+    if(n < 2n) return false;
+    const small = [2n,3n,5n,7n,11n,13n,17n,19n,23n,29n,31n,37n];
+    for(const p of small){
+      if(n === p) return true;
+      if(n % p === 0n) return false;
     }
+    let d = n - 1n, s = 0;
+    while(d % 2n === 0n){ d /= 2n; s++; }
+    const bases = [2n, 325n, 9375n, 28178n, 450775n, 9780504n, 1795265022n];
+    for(const a of bases){
+      if(a % n === 0n) continue;
+      let x = this.modPowBig(a % n, d, n);
+      if(x === 1n || x === n - 1n) continue;
+      let composite = true;
+      for(let r = 1; r < s; r++){
+        x = (x * x) % n;
+        if(x === n - 1n){ composite = false; break; }
+      }
+      if(composite) return false;
+    }
+    return true;
+  },
+  modPowBig(base, exp, mod){
+    let result = 1n;
+    let b = ((base % mod) + mod) % mod;
+    let e = exp;
+    while(e > 0n){
+      if(e & 1n) result = (result * b) % mod;
+      b = (b * b) % mod;
+      e >>= 1n;
+    }
+    return result;
+  },
+  // Pollard's rho + trial division for factorization of 64-bit integers
+  primeFactorsBig(n){
+    const factors = [];
+    if(n < 2n) return factors;
+    const smallPrimes = [2n,3n,5n,7n,11n,13n,17n,19n,23n,29n,31n,37n,41n,43n,47n,53n,59n,61n,67n,71n,73n,79n,83n,89n,97n];
+    let x = n;
+    for(const p of smallPrimes){
+      while(x % p === 0n){ factors.push(p); x /= p; }
+    }
+    const stack = [];
+    if(x > 1n) stack.push(x);
+    const absDiff = (a, b) => (a > b ? a - b : b - a);
+    const gcdBig = (a, b) => { while(b){ const t = a % b; a = b; b = t; } return a; };
+    while(stack.length){
+      const m = stack.pop();
+      if(m === 1n) continue;
+      if(this.isPrimeBig(m)){ factors.push(m); continue; }
+      // Pollard rho
+      let f = null;
+      for(let c = 1n; c < 100n && !f; c++){
+        let a = 2n, b = 2n, d = 1n, guard = 0;
+        const g = (v) => (v * v + c) % m;
+        while(d === 1n && guard < 200000){
+          a = g(a); b = g(g(b));
+          d = gcdBig(absDiff(a, b), m);
+          guard++;
+        }
+        if(d > 1n && d < m) f = d;
+      }
+      if(!f){
+        // Fallback trial division
+        for(let d = 101n; d * d <= m; d += 2n){
+          if(m % d === 0n){ f = d; break; }
+        }
+      }
+      if(!f){ factors.push(m); continue; }
+      stack.push(f, m / f);
+    }
+    factors.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    return factors;
+  },
+  eulerPhiBig(n){
+    if(n < 1n) return 0n;
+    const factors = [...new Set(this.primeFactorsBig(n).map(String))].map(BigInt);
+    let result = n;
+    for(const p of factors) result = result / p * (p - 1n);
+    return result;
+  },
+  febBig(n){
+    if(n <= 0) return 0n;
+    let a = 0n, b = 1n;
+    for(let i = 0; i < n; i++){ const t = a + b; a = b; b = t; }
+    return a;
+  },
+  fibFast(n){
+    // Fast doubling: returns F(n)
+    const rec = (k) => {
+      if(k === 0) return [0n, 1n];
+      const [a, b] = rec(Math.floor(k / 2));
+      const c = a * (2n * b - a);
+      const d = a * a + b * b;
+      return (k % 2 === 0) ? [c, d] : [d, c + d];
+    };
+    return rec(n)[0];
+  },
+  calculate(){
+    const el = document.getElementById('ntResult');
+    if(!el) return;
+    const t = (k, p) => i18n.t(k, p);
+
+    if(this.type === 'prime'){
+      const r = Util.num('nt_n', {integer:true, min:0, max:9007199254740991});
+      if(!r.ok) return Util.showError(el, r.key, r.params);
+      const n = BigInt(r.value);
+      const prime = this.isPrimeBig(n);
+      if(prime){
+        Util.showResult(el, `${r.value} ${t('resIsPrime')}`);
+      } else {
+        const fs = this.primeFactorsBig(n);
+        const text = fs.length > 1
+          ? `\n${t('resFactorization')}: ${fs.map(String).join(' × ')}`
+          : (n > 1n ? '' : '');
+        Util.showResult(el, `${r.value} ${t('resNotPrime')}${text}`);
+      }
+      return;
+    }
+
+    if(this.type === 'primeFactor'){
+      const r = Util.num('nt_n', {integer:true, min:2, max:9007199254740991});
+      if(!r.ok) return Util.showError(el, r.key, r.params);
+      const fs = this.primeFactorsBig(BigInt(r.value)).map(String);
+      const counts = new Map();
+      fs.forEach(f => counts.set(f, (counts.get(f) || 0) + 1));
+      const text = [...counts.entries()].map(([p, c]) => c > 1 ? `${p}^${c}` : p).join(' × ');
+      Util.showResult(el, `${r.value} = ${text}`);
+      return;
+    }
+
+    if(this.type === 'gcd'){
+      const ra = Util.num('nt_a', {integer:true, min:0, max:9007199254740991});
+      if(!ra.ok) return Util.showError(el, ra.key, ra.params);
+      const rb = Util.num('nt_b', {integer:true, min:0, max:9007199254740991});
+      if(!rb.ok) return Util.showError(el, rb.key, rb.params);
+      let a = BigInt(ra.value), b = BigInt(rb.value);
+      const A = a, B = b;
+      while(b){ const tmp = a % b; a = b; b = tmp; }
+      const g = a;
+      const l = (A === 0n || B === 0n) ? 0n : (A / g) * B;
+      Util.showResult(el, `${t('resGcd')}(${ra.value}, ${rb.value}) = ${g}\n${t('resLcm')}(${ra.value}, ${rb.value}) = ${l}`);
+      return;
+    }
+
+    if(this.type === 'modpow'){
+      const rb = Util.num('nt_base', {integer:true, max:9007199254740991});
+      if(!rb.ok) return Util.showError(el, rb.key, rb.params);
+      const re = Util.num('nt_exp', {integer:true, min:0, max:9007199254740991});
+      if(!re.ok) return Util.showError(el, re.key, re.params);
+      const rm = Util.num('nt_mod', {integer:true, min:1, max:9007199254740991});
+      if(!rm.ok) return Util.showError(el, rm.key, rm.params);
+      const res = this.modPowBig(BigInt(rb.value), BigInt(re.value), BigInt(rm.value));
+      Util.showResult(el, `${rb.value}^${re.value} mod ${rm.value} = ${res}`);
+      return;
+    }
+
+    if(this.type === 'euler'){
+      const r = Util.num('nt_n', {integer:true, min:1, max:9007199254740991});
+      if(!r.ok) return Util.showError(el, r.key, r.params);
+      const phi = this.eulerPhiBig(BigInt(r.value));
+      Util.showResult(el, `${t('resPhi')}(${r.value}) = ${phi}`);
+      return;
+    }
+
+    if(this.type === 'fibonacci'){
+      const r = Util.num('nt_n', {integer:true, min:0, max:100000});
+      if(!r.ok) return Util.showError(el, r.key, r.params);
+      const n = r.value;
+      const value = this.fibFast(n);
+      const showCount = Math.min(n + 1, 15);
+      const seq = [];
+      for(let i = 0; i < showCount; i++) seq.push(String(this.fibFast(i)));
+      Util.showResult(el, `${t('resFib')}(${n}) = ${value}\n${t('resFirstTerms')}: ${seq.join(', ')}`);
+      return;
+    }
+  }
 };

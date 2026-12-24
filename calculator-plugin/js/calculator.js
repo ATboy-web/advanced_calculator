@@ -1,84 +1,398 @@
 // ===== Calculator Engine =====
 const calc = {
-    display: '', memory: 0, newNumber: true, degMode: true, shiftMode: false,
-    
-    append(v) {
-        if (this.newNumber && /[0-9.]/.test(v)) { this.display = v; this.newNumber = false; }
-        else { this.display += v; }
-        this.updateDisplay();
-    },
-    updateDisplay() { const el = document.getElementById('display'); if (el) el.value = this.display || '0'; },
-    clear() { this.display = ''; this.newNumber = true; this.updateDisplay(); },
-    backspace() { this.display = this.display.slice(0, -1); this.updateDisplay(); },
-    negate() {
-        if (!this.display) return;
-        const v = parseFloat(this.display);
-        this.display = String(-v);
-        this.updateDisplay();
-    },
-    percent() {
-        if (!this.display) return;
-        this.display = String(parseFloat(this.display) / 100);
-        this.updateDisplay();
-    },
-    calculate() {
-        try {
-            let expr = this.display.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
-            expr = expr.replace(/π/g, `(${Math.PI})`).replace(/e(?![xp])/g, `(${Math.E})`);
-            const fn = new Function(`"use strict"; return (${expr})`);
-            const result = fn();
-            if (typeof result !== 'number' || !isFinite(result)) throw new Error('Invalid');
-            this.history.push({ expr: this.display, result });
-            this.display = String(parseFloat(result.toFixed(10)));
-            this.newNumber = true;
-            this.updateDisplay();
-        } catch (e) { this.display = '错误'; this.newNumber = true; this.updateDisplay(); }
-    },
-    history: [],
-    
-    // Scientific functions
-    toRad(d) { return this.degMode ? d * Math.PI / 180 : d; },
-    fromRad(r) { return this.degMode ? r * 180 / Math.PI : r; },
-    fact(n) { if (n < 0 || n > 170 || n !== Math.floor(n)) return NaN; let r = 1; for (let i = 2; i <= n; i++) r *= i; return r; },
-    
-    sciFunc(fn) {
-        const v = parseFloat(this.display || '0');
-        let r;
-        switch (fn) {
-            case 'sin': r = Math.sin(this.toRad(v)); break;
-            case 'cos': r = Math.cos(this.toRad(v)); break;
-            case 'tan': r = Math.tan(this.toRad(v)); break;
-            case 'asin': r = this.fromRad(Math.asin(v)); break;
-            case 'acos': r = this.fromRad(Math.acos(v)); break;
-            case 'atan': r = this.fromRad(Math.atan(v)); break;
-            case 'ln': r = Math.log(v); break;
-            case 'log': r = Math.log10(v); break;
-            case 'sqrt': r = Math.sqrt(v); break;
-            case 'square': r = v * v; break;
-            case 'cube': r = v * v * v; break;
-            case 'reciprocal': r = 1 / v; break;
-            case 'abs': r = Math.abs(v); break;
-            case 'factorial': r = this.fact(v); break;
-            case 'exp': r = Math.exp(v); break;
-            case 'ceil': r = Math.ceil(v); break;
-            case 'floor': r = Math.floor(v); break;
-            case '10x': r = Math.pow(10, v); break;
-            case '2x': r = Math.pow(2, v); break;
-            case 'ex': r = Math.exp(v); break;
-            default: r = v;
+  display: '',
+  memory: 0,
+  newNumber: true,
+  justEvaluated: false,
+  degMode: true,
+  history: [],
+  lastError: null,
+  maxHistory: 100,
+
+  // ---- persistence ----
+  loadHistory(){
+    try {
+      if(typeof utools !== 'undefined' && utools.db){
+        const doc = utools.db.get('calc-history');
+        if(doc && Array.isArray(doc.data)) this.history = doc.data.slice(-this.maxHistory);
+      }
+    } catch(e){}
+    if(!this.history.length){
+      try {
+        const raw = localStorage.getItem('calc-history');
+        if(raw){
+          const arr = JSON.parse(raw);
+          if(Array.isArray(arr)) this.history = arr.slice(-this.maxHistory);
         }
-        this.display = String(parseFloat(r.toFixed(10)));
-        this.newNumber = true;
-        this.updateDisplay();
-    },
-    
-    toggleShift() {
-        this.shiftMode = !this.shiftMode;
-        const btns = document.querySelectorAll('.shift-dependent');
-        btns.forEach(b => {
-            const normal = b.getAttribute('data-normal');
-            const shifted = b.getAttribute('data-shifted');
-            if (normal && shifted) b.textContent = this.shiftMode ? shifted : normal;
-        });
+      } catch(e){}
     }
+    return this.history;
+  },
+  saveHistory(){
+    const data = this.history.slice(-this.maxHistory);
+    this.history = data;
+    try {
+      if(typeof utools !== 'undefined' && utools.db){
+        const doc = utools.db.get('calc-history');
+        const revision = doc ? doc._rev : undefined;
+        const payload = { _id:'calc-history', data:data };
+        if(revision) payload._rev = revision;
+        utools.db.put(payload);
+      }
+    } catch(e){}
+    try { localStorage.setItem('calc-history', JSON.stringify(data)); } catch(e){}
+  },
+  addHistory(expr, result){
+    this.history.push({ expr:expr, result:result, ts:Date.now() });
+    if(this.history.length > this.maxHistory) this.history = this.history.slice(-this.maxHistory);
+    this.saveHistory();
+  },
+  clearHistory(){ this.history = []; this.saveHistory(); },
+  removeHistory(idx){
+    if(idx >= 0 && idx < this.history.length){
+      this.history.splice(idx, 1);
+      this.saveHistory();
+    }
+  },
+
+  // ---- display ----
+  updateDisplay(){
+    const text = this.display || '0';
+    document.querySelectorAll('.calc-display').forEach(el => { el.value = text; });
+  },
+
+  // ---- input ----
+  lastChar(){ return this.display.slice(-1); },
+  isOperator(ch){ return ch === '+' || ch === '−' || ch === '×' || ch === '÷'; },
+  endsWithOperator(){ return this.isOperator(this.lastChar()); },
+
+  append(v){
+    // reset error state on any input
+    if(this.lastError){ this.display = ''; this.newNumber = true; this.lastError = null; }
+
+    const isDigit = /[0-9]/.test(v);
+    const isDot = v === '.';
+    const isOp = this.isOperator(v);
+
+    if(isOp){
+      if(!this.display){
+        // allow leading minus only
+        if(v === '−'){ this.display = '−'; this.newNumber = false; }
+        this.updateDisplay();
+        return;
+      }
+      if(this.endsWithOperator()){
+        // replace trailing operator (do not stack operators)
+        if(v === '−'){
+          // convert previous operator into "operator minus" only if previous isn't '−' or '('
+          if(this.lastChar() !== '−' && this.lastChar() !== '('){
+            this.display += v;
+            this.newNumber = false;
+          }
+        } else {
+          this.display = this.display.slice(0, -1) + v;
+        }
+        this.updateDisplay();
+        return;
+      }
+      if(this.lastChar() === '(' ){
+        if(v === '−'){ this.display += v; this.newNumber = false; }
+        this.updateDisplay();
+        return;
+      }
+      this.display += v;
+      this.newNumber = false;
+      this.justEvaluated = false;
+      this.updateDisplay();
+      return;
+    }
+
+    if(v === '^'){
+      if(this.display && /[0-9.πe)]$/.test(this.lastChar())){
+        this.display += '^';
+        this.newNumber = false;
+        this.justEvaluated = false;
+      }
+      this.updateDisplay();
+      return;
+    }
+
+    if(v === '('){
+      if(!this.newNumber && /[0-9.eπ)]$/.test(this.lastChar())){
+        this.display += '×(';
+      } else {
+        this.display = (this.newNumber && this.justEvaluated ? '' : this.display) + '(';
+      }
+      this.newNumber = false;
+      this.justEvaluated = false;
+      this.updateDisplay();
+      return;
+    }
+
+    if(v === ')'){
+      const opens = (this.display.match(/\(/g) || []).length;
+      const closes = (this.display.match(/\)/g) || []).length;
+      if(opens > closes && !this.endsWithOperator() && this.lastChar() !== '('){
+        this.display += ')';
+      }
+      this.newNumber = false;
+      this.updateDisplay();
+      return;
+    }
+
+    if(v === 'π' || v === 'e'){
+      if(this.newNumber && this.justEvaluated){ this.display = ''; }
+      if(this.display && /[0-9.πe)]$/.test(this.lastChar()) && !this.endsWithOperator()){
+        this.display += '×' + v;
+      } else {
+        this.display += v;
+      }
+      this.newNumber = false;
+      this.justEvaluated = false;
+      this.updateDisplay();
+      return;
+    }
+
+    if(isDot){
+      if(this.newNumber){
+        this.display = '0.';
+        this.newNumber = false;
+        this.justEvaluated = false;
+      } else {
+        // prevent two dots inside the same number
+        const seg = this.display.split(/[^0-9.]/).pop();
+        if(seg.indexOf('.') < 0){
+          this.display += (seg === '' ? '0.' : '.');
+        }
+      }
+      this.updateDisplay();
+      return;
+    }
+
+    if(isDigit){
+      if(this.newNumber){
+        // keep a unary minus / operator when continuing, replace the number token instead
+        if(this.justEvaluated && !this.endsWithOperator()){
+          this.display = v;
+        } else if(this.endsWithOperator() || this.lastChar() === '('){
+          this.display += v;
+        } else {
+          this.display = v;
+        }
+        this.newNumber = false;
+        this.justEvaluated = false;
+        this.updateDisplay();
+        return;
+      }
+      if(this.lastChar() === ')' || this.lastChar() === 'π' || this.lastChar() === 'e'){
+        this.display += '×' + v;
+      } else {
+        // normalize leading zeros such as "007" -> "7", keep "0." intact
+        const seg = this.display.split(/[^0-9.]/).pop();
+        if(seg === '0'){
+          this.display = this.display.slice(0, -1) + v;
+        } else {
+          this.display += v;
+        }
+      }
+      this.updateDisplay();
+      return;
+    }
+  },
+
+  clear(){
+    this.display = '';
+    this.newNumber = true;
+    this.justEvaluated = false;
+    this.lastError = null;
+    this.updateDisplay();
+  },
+
+  backspace(){
+    if(this.lastError){ this.clear(); return; }
+    if(!this.display) return;
+    this.display = this.display.slice(0, -1);
+    if(!this.display) this.newNumber = true;
+    this.justEvaluated = false;
+    this.updateDisplay();
+  },
+
+  negate(){
+    if(this.lastError || !this.display) return;
+    const parts = this.display.match(/(.*?)([0-9.]+|π|e)$/);
+    if(!parts){ return; }
+    const prefix = parts[1] || '';
+    const token = parts[2];
+    if(prefix.endsWith('−') && (prefix.length === 1 || /[+−×÷(]$/.test(prefix.slice(0, -1)))){
+      this.display = prefix.slice(0, -1) + token;
+    } else {
+      this.display = prefix + '−' + token;
+    }
+    this.updateDisplay();
+  },
+
+  percent(){
+    if(this.lastError || !this.display) return;
+    // Only convert the trailing numeric token
+    const parts = this.display.match(/(.*?)([0-9.]+)$/);
+    if(!parts){
+      // if display is a lone constant/symbol, percent is undefined
+      return;
+    }
+    const prefix = parts[1] || '';
+    const num = parseFloat(parts[2]);
+    if(!isFinite(num)) return;
+    const converted = Util.format(num / 100, 14);
+    this.display = prefix + converted;
+    this.updateDisplay();
+  },
+
+  // ---- evaluation ----
+  evaluateSafe(){
+    if(this.lastError) throw new MathExpr.ExprError('errInvalidInput');
+    if(!this.display) throw new MathExpr.ExprError('errEmpty');
+    const opens = (this.display.match(/\(/g) || []).length;
+    const closes = (this.display.match(/\)/g) || []).length;
+    if(opens !== closes || this.endsWithOperator() || this.lastChar() === '(') throw new MathExpr.ExprError('errIncomplete');
+    return MathExpr.evaluate(this.display, { deg:this.degMode });
+  },
+
+  calculate(){
+    try {
+      const result = this.evaluateSafe();
+      const expr = this.display;
+      const formatted = Util.format(result, 14);
+      this.addHistory(expr, formatted);
+      this.display = formatted;
+      this.newNumber = true;
+      this.justEvaluated = true;
+      this.lastError = null;
+      this.updateDisplay();
+      if(typeof renderHistory === 'function') renderHistory();
+    } catch(e){
+      const key = e && e.key ? e.key : 'errParse';
+      this.display = i18n.t('err') + ': ' + i18n.t(key, e && e.params ? e.params : null);
+      this.newNumber = true;
+      this.justEvaluated = false;
+      this.lastError = key;
+      this.updateDisplay();
+    }
+  },
+
+  // ---- scientific helpers ----
+  toRad(d){ return this.degMode ? d * Math.PI / 180 : d; },
+  fromRad(r){ return this.degMode ? r * 180 / Math.PI : r; },
+
+  // Insert a function template around the trailing number or wrap the whole expression
+  applyFunc(name){
+    if(this.lastError){ this.clear(); }
+    const tokenRe = /([0-9.]+|π|e)$/;
+    const m = this.display.match(tokenRe);
+    let inner;
+    if(m){
+      inner = this.display.slice(0, this.display.length - m[1].length);
+      inner = inner + ' ' + m[1];
+    } else {
+      inner = this.display;
+    }
+    inner = inner.trim();
+    if(!inner){ this.display = ''; this.updateDisplay(); return; }
+    this.display = name + '(' + inner + ')';
+    this.newNumber = false;
+    this.justEvaluated = false;
+    this.updateDisplay();
+    this.calculate();
+  },
+
+  sciFunc(fn){
+    if(this.lastError){ this.clear(); return; }
+    if(!this.display.trim()) return;
+
+    if(fn === 'pow'){
+      if(/[0-9.πe)]$/.test(this.lastChar())){
+        this.display += '^';
+        this.newNumber = false;
+        this.justEvaluated = false;
+        this.updateDisplay();
+      }
+      return;
+    }
+
+    const map = {
+      sin:'sin', cos:'cos', tan:'tan',
+      asin:'asin', acos:'acos', atan:'atan',
+      ln:'ln', log:'log', sqrt:'sqrt', abs:'abs',
+      exp:'exp', ceil:'ceil', floor:'floor',
+      square:null, cube:null, reciprocal:null, factorial:null, '10x':null, '2x':null
+    };
+
+    try {
+      // postfix / power style operations apply to the trailing atomic term or whole expression
+      const expr = this.display;
+      if(expr === '' || expr === '−') return;
+
+      let fullExpr;
+      if(map[fn]){
+        // Wrap the whole current expression when it is a completed expression, else the trailing number
+        const m = expr.match(/(.*?)([0-9.]+)$/);
+        const prefix = m ? m[1] : '';
+        const trailing = m && prefix.length > 0 && /[+−×÷]/.test(prefix);
+        if(trailing){
+          fullExpr = prefix + map[fn] + '(' + m[2] + ')';
+        } else {
+          fullExpr = map[fn] + '(' + expr + ')';
+        }
+      } else if(fn === 'square'){
+        fullExpr = '(' + expr + ')^2';
+      } else if(fn === 'cube'){
+        fullExpr = '(' + expr + ')^3';
+      } else if(fn === 'reciprocal'){
+        fullExpr = '1/(' + expr + ')';
+      } else if(fn === 'factorial'){
+        fullExpr = '(' + expr + ')!';
+      } else if(fn === '10x'){
+        fullExpr = '10^(' + expr + ')';
+      } else if(fn === '2x'){
+        fullExpr = '2^(' + expr + ')';
+      } else if(fn === 'ex'){
+        fullExpr = 'exp(' + expr + ')';
+      } else {
+        return;
+      }
+
+      const result = MathExpr.evaluate(fullExpr, { deg:this.degMode });
+      const formatted = Util.format(result, 14);
+      this.addHistory(expr + ' → ' + fn, formatted);
+      this.display = formatted;
+      this.newNumber = true;
+      this.justEvaluated = true;
+      this.lastError = null;
+      this.updateDisplay();
+      if(typeof renderHistory === 'function') renderHistory();
+    } catch(e){
+      const key = e && e.key ? e.key : 'errParse';
+      this.display = i18n.t('err') + ': ' + i18n.t(key, e && e.params ? e.params : null);
+      this.newNumber = true;
+      this.justEvaluated = false;
+      this.lastError = key;
+      this.updateDisplay();
+    }
+  },
+
+  toggleDeg(){
+    this.degMode = !this.degMode;
+    const label = this.degMode ? 'DEG' : 'RAD';
+    document.querySelectorAll('.deg-toggle').forEach(b => { b.textContent = label; });
+    this.updateDisplay();
+  },
+
+  setDisplayFromHistory(idx){
+    const h = this.history[idx];
+    if(!h) return;
+    this.clear();
+    this.display = String(h.result);
+    this.newNumber = true;
+    this.justEvaluated = true;
+    this.updateDisplay();
+  }
 };

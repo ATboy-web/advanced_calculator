@@ -1,50 +1,56 @@
 // uTools 预加载脚本 - 高级计算器插件
-// 监听插件进入事件
-utools.onPluginEnter(({ code, type, payload }) => {
-    console.log('插件进入:', code, type, payload);
-    // 根据功能代码跳转到对应面板
-    const panelMap = {
-        'calculator': 'basic',
-        'equation': 'equation',
-        'matrix': 'matrix',
-        'geometry': 'geometry',
-        'calculus': 'calculus',
-        'statistics': 'statistics',
-        'converter': 'converter',
-        'tutorial': 'tutorial'
-    };
-    const panel = panelMap[code] || 'basic';
-    // 等待页面加载完成后切换面板
-    setTimeout(() => {
-        if (typeof switchPanel === 'function') switchPanel(panel);
-    }, 100);
-});
+const FEATURE_PANEL = {
+  calculator: 'basic',
+  equation: 'equation',
+  matrix: 'matrix',
+  geometry: 'geometry',
+  statistics: 'statistics',
+  numbertheory: 'numbertheory',
+  converter: 'converter',
+  fun: 'fun',
+  history: 'history',
+  tutorial: 'tutorial'
+};
 
-// 监听插件退出事件
-utools.onPluginOut(() => {
-    console.log('插件退出');
-});
+function enterPanel(code, payload){
+  const panel = FEATURE_PANEL[code] || 'basic';
+  if(typeof switchPanel === 'function') switchPanel(panel);
 
-// 复制文本到剪贴板
-function copyToClipboard(text) {
-    utools.copyText(text);
-    utools.showNotification('已复制到剪贴板');
+  // payload 为 uTools 传入的选中文本 / 剪贴板内容，可直接作为表达式使用
+  const text = payload && typeof payload === 'object'
+    ? (payload.text || payload.content || '')
+    : (typeof payload === 'string' ? payload : '');
+  const expr = String(text || '').trim();
+  if(!expr) return;
+  if(panel !== 'basic' && panel !== 'scientific') return;
+  if(expr.length > 200) return;
+  if(typeof calc === 'undefined' || typeof MathExpr === 'undefined') return;
+
+  // 先校验表达式是否合法，合法才写入显示屏，避免污染用户输入
+  try {
+    MathExpr.evaluate(expr, { deg: (typeof calc !== 'undefined' && calc.degMode) ? calc.degMode : true });
+    calc.clear();
+    calc.display = expr;
+    calc.newNumber = false;
+    calc.justEvaluated = false;
+    calc.updateDisplay();
+  } catch(e){ /* 非法表达式直接忽略 */ }
 }
 
-// 从剪贴板粘贴
-function pasteFromClipboard() {
-    const text = utools.getCopyedFiles();
-    if (text && text.length > 0) return text[0].name;
-    return '';
-}
+if(typeof utools !== 'undefined'){
+  utools.onPluginEnter(({ code, type, payload }) => {
+    // 页面可能尚未加载完成，先尝试立即切换，再在加载完成后兜底
+    enterPanel(code, payload);
+    const ready = document.readyState === 'complete' || document.readyState === 'interactive';
+    if(!ready){
+      document.addEventListener('DOMContentLoaded', () => setTimeout(() => enterPanel(code, payload), 0), { once:true });
+    } else {
+      setTimeout(() => enterPanel(code, payload), 0);
+    }
+  });
 
-// 保存数据到本地
-function saveData(key, data) {
-    utools.db.put({ _id: key, data: data });
-}
-
-// 从本地读取数据
-function loadData(key) {
-    const result = utools.db.get(key);
-    return result ? result.data : null;
+  utools.onPluginOut(() => {
+    // 退出时确保历史已落盘
+    if(typeof calc !== 'undefined' && typeof calc.saveHistory === 'function') calc.saveHistory();
+  });
 }
