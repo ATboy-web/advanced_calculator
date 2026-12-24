@@ -25,8 +25,11 @@ const MathExpr = (function(){
       if(/\s/.test(ch) || ch === ',' || ch === '，'){ i++; continue; }
       if(/[0-9.]/.test(ch)){
         let j = i, dot = false;
-        while(j < s.length && (/[0-9]/.test(s[j]) || (s[j] === '.' && !dot))){
-          if(s[j] === '.') dot = true;
+        while(j < s.length && (/[0-9]/.test(s[j]) || s[j] === '.')){
+          if(s[j] === '.'){
+            if(dot) throw new ExprError('errParse');
+            dot = true;
+          }
           j++;
         }
         if(j < s.length && (s[j] === 'e' || s[j] === 'E')){
@@ -156,25 +159,34 @@ const MathExpr = (function(){
     return r;
   }
 
+  // Snap floating point noise: 0.9999999999999999 -> 1, 1.2246467991473532e-16 -> 0
+  function snap(v){
+    if(v === 0 || !isFinite(v)) return v;
+    const r = Math.round(v);
+    if(Math.abs(v - r) < 1e-12) return r;
+    // keep 15 significant digits (double precision) while dropping representation noise
+    return parseFloat(v.toPrecision(15));
+  }
+
   function makeEvaluator(ast, opts){
     const deg = !!(opts && opts.deg);
     function applyFunc(name, x){
       let r;
       const rad = deg ? x * Math.PI / 180 : x;
       switch(name){
-        case 'sin': r = Math.sin(rad); break;
-        case 'cos': r = Math.cos(rad); break;
+        case 'sin': r = snap(Math.sin(rad)); break;
+        case 'cos': r = snap(Math.cos(rad)); break;
         case 'tan':
           if(Math.abs(Math.cos(rad)) < 1e-12) throw new ExprError('errDomain');
-          r = Math.tan(rad); break;
+          r = snap(Math.tan(rad)); break;
         case 'asin':
           if(x < -1 || x > 1) throw new ExprError('errDomain');
-          r = Math.asin(x); if(deg) r = r * 180 / Math.PI; break;
+          r = snap(Math.asin(x)); if(deg) r = snap(r * 180 / Math.PI); break;
         case 'acos':
           if(x < -1 || x > 1) throw new ExprError('errDomain');
-          r = Math.acos(x); if(deg) r = r * 180 / Math.PI; break;
+          r = snap(Math.acos(x)); if(deg) r = snap(r * 180 / Math.PI); break;
         case 'atan':
-          r = Math.atan(x); if(deg) r = r * 180 / Math.PI; break;
+          r = snap(Math.atan(x)); if(deg) r = snap(r * 180 / Math.PI); break;
         case 'ln':
           if(x <= 0) throw new ExprError('errDomain');
           r = Math.log(x); break;

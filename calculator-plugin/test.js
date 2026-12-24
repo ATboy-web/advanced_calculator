@@ -210,6 +210,20 @@ ok('calc history persisted to localStorage', JSON.parse(G.localStorage.getItem('
 G.calc.clearHistory();
 ok('calc history cleared', G.calc.history.length === 0);
 
+// repeated "=" repeats the last operation
+calcSeq(['2','+','3']);
+G.calc.calculate();
+ok('repeat-eq first 2+3=5', G.calc.display === '5', G.calc.display);
+G.calc.calculate();
+ok('repeat-eq second = -> 8', G.calc.display === '8', G.calc.display);
+G.calc.calculate();
+ok('repeat-eq third = -> 11', G.calc.display === '11', G.calc.display);
+calcSeq(['2','+','3','×','4']);
+G.calc.calculate();
+ok('repeat-eq multiply expr 14', G.calc.display === '14', G.calc.display);
+G.calc.calculate();
+ok('repeat-eq multiply repeat 56', G.calc.display === '56', G.calc.display);
+
 // ================= equation =================
 resetEls();
 G.equation.type = 'quadratic';
@@ -311,6 +325,13 @@ ok('stats perm(5,2)=20', G.statistics.perm(5, 2) === 20);
 ok('stats normCDF sigma0 = NaN', Number.isNaN(G.statistics.normCDF(0, 0, 0)));
 ok('stats poisPMF(200,200) finite', isFinite(G.statistics.poisPMF(200, 200)));
 ok('stats binPMF k>n = 0', G.statistics.binPMF(10, 15, 0.5) === 0);
+ok('stats logFact(200) finite ~863.2319', Math.abs(G.statistics.logFact(200) - 863.2319) < 0.01, G.statistics.logFact(200));
+ok('stats binPMF(200,100,0.5) ~0.056348', Math.abs(G.statistics.binPMF(200, 100, 0.5) - 0.056348) < 1e-5, G.statistics.binPMF(200, 100, 0.5));
+ok('stats binPMF(1000,500,0.5) ~0.025225', Math.abs(G.statistics.binPMF(1000, 500, 0.5) - 0.025225) < 1e-5, G.statistics.binPMF(1000, 500, 0.5));
+ok('stats binCDF(1000,500,0.5) ~0.51261', Math.abs(G.statistics.binCDF(1000, 500, 0.5) - 0.51261) < 1e-4, G.statistics.binCDF(1000, 500, 0.5));
+ok('stats binCDF + binUpper = 1', Math.abs(G.statistics.binCDF(500, 250, 0.3) + G.statistics.binUpper(500, 250, 0.3) - 1) < 1e-9);
+ok('stats poisPMF(50,50) ~0.056325', Math.abs(G.statistics.poisPMF(50, 50) - 0.056325) < 1e-5, G.statistics.poisPMF(50, 50));
+ok('stats logGamma(5) = ln24 ~3.178', Math.abs(G.statistics.logGamma(5) - Math.log(24)) < 1e-9, G.statistics.logGamma(5));
 
 resetEls();
 G.statistics.type = 'descriptive';

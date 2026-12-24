@@ -11,11 +11,11 @@ const converter = {
     speed: { speed_ms:1, speed_kmh:1/3.6, speed_mph:0.44704, speed_knot:0.514444444444, speed_mach:340.3 },
     base: null
   },
-  unitKeys: ['length','weight','temperature','area','volume','dataSize','speed','base'],
+
   setCat(c, btn){
     this.cat = c;
-    document.querySelectorAll('#panel-converter .eq-type button').forEach(b => b.classList.remove('active'));
-    if(btn) btn.classList.add('active');
+    Util.activate('#panel-converter', btn);
+
     this.renderUnits();
     const el = document.getElementById('convResult');
     if(el) el.style.display = 'none';

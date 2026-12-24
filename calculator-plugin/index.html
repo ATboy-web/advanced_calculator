@@ -105,6 +105,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   border-radius:9px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   white-space:pre-wrap;line-height:1.65;color:var(--text);display:none;word-break:break-word;
 }
+.eq-result.copyable{cursor:pointer}
+.eq-result.copyable:hover{border-color:var(--brand)}
+.eq-result.copyable:active{background:var(--brand-soft)}
 
 .display-box{background:var(--card);border-radius:12px;padding:12px;margin-bottom:12px;box-shadow:0 2px 10px rgba(25,32,60,.06)}
 .calc-display{
@@ -126,6 +129,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .btn-eq{background:var(--brand);color:#fff}
 .btn-clear{background:#fdecec;color:var(--danger)}
 .btn-back{background:#fdf3e5;color:var(--warn)}
+.btn-span2{grid-column:span 2}
+.btn-span4{grid-column:span 4}
 
 .sci-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
 .sci-btn{
@@ -269,7 +274,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
     <button type="button" class="btn btn-num" onclick="calc.append('3')">3</button>
     <button type="button" class="btn btn-op" onclick="calc.append('+')" data-i18n="opAdd">+</button>
 
-    <button type="button" class="btn btn-num" style="grid-column:span 2" onclick="calc.append('0')">0</button>
+    <button type="button" class="btn btn-num btn-span2" onclick="calc.append('0')">0</button>
     <button type="button" class="btn btn-num" onclick="calc.append('.')" data-i18n="opDot">.</button>
     <button type="button" class="btn btn-eq" onclick="calc.calculate()" data-i18n="opEq">=</button>
   </div>
@@ -306,7 +311,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
     <button type="button" class="btn btn-fn" onclick="calc.negate()" data-i18n="opNegate">±</button>
     <button type="button" class="btn btn-op" onclick="calc.append('+')" data-i18n="opAdd">+</button>
 
-    <button type="button" class="btn btn-eq" style="grid-column:span 4" onclick="calc.calculate()" data-i18n="opEq">=</button>
+    <button type="button" class="btn btn-eq btn-span4" onclick="calc.calculate()" data-i18n="opEq">=</button>
   </div>
   <div class="sci-grid">
     <button type="button" class="sci-btn" onclick="calc.sciFunc('sin')" data-i18n="opSin">sin</button>
@@ -727,6 +732,10 @@ document.addEventListener('click', function(e){
   const menu = document.getElementById('langMenu');
   if(!menu) return;
   if(!e.target.closest('.lang-wrap')) menu.classList.remove('open');
+
+  // 点击结果框复制结果文本
+  const res = e.target.closest('.eq-result.copyable');
+  if(res && res.textContent) copyText(res.textContent);
 });
 </script>
 </body>

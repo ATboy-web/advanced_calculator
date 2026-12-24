@@ -49,7 +49,7 @@ const tutorial = {
           const n = +v.ca;
           if(!isFinite(n)) return i18n.t('errInvalidInput');
           const r = Math.sign(n) * Math.cbrt(Math.abs(n));
-          if(Math.abs(r * r * r - n) > 1e-9 * Math.max(1, Math.abs(n))) return i18n.t('errInvalidInput') + ' (x₀ 不是完全立方数)';
+          if(Math.abs(r * r * r - n) > 1e-9 * Math.max(1, Math.abs(n))) return i18n.t('errInvalidInput') + ' (' + i18n.t('lblNotPerfectCube') + ')';
           const a = Math.round(r);
           const b = -a;
           return `x³ ${a >= 0 ? '+' : '-'} ${Math.abs(a)}³ = (x ${a >= 0 ? '+' : '-'} ${Math.abs(a)})(x² ${a >= 0 ? '-' : '+'} ${Math.abs(a)}x + ${a * a})`;
@@ -119,7 +119,7 @@ const tutorial = {
             term *= x / k;
             sum += term;
           }
-          return `S₍${N}₎(${Util.format(x)}) = ${Util.format(sum)}\neˣ = ${Util.format(Math.exp(x))}\n误差 = ${Util.format(Math.abs(sum - Math.exp(x)))}`;
+          return `S₍${N}₎(${Util.format(x)}) = ${Util.format(sum)}\neˣ = ${Util.format(Math.exp(x))}\n${i18n.t('resError')} = ${Util.format(Math.abs(sum - Math.exp(x)))}`;
         }
       }
     ],
@@ -134,7 +134,7 @@ const tutorial = {
         solve(v){
           const a = +v.pa, b = +v.pb;
           if(!isFinite(a) || !isFinite(b) || a <= 0 || b <= 0) return i18n.t('errOutOfRange');
-          return `c = √(${a}²+${b}²) = ${Util.format(Math.sqrt(a*a+b*b))}\n面积 = ½ab = ${Util.format(a*b/2)}`;
+          return `c = √(${a}²+${b}²) = ${Util.format(Math.sqrt(a*a+b*b))}\n${i18n.t('resArea')} = ½ab = ${Util.format(a*b/2)}`;
         }
       },
       {
@@ -277,7 +277,7 @@ const tutorial = {
           const sinB = b * Math.sin(rad) / a;
           const B = Math.asin(Math.min(1, sinB)) * 180 / Math.PI;
           const C = 180 - A - B;
-          return `a = ${Util.format(a)}\nB ≈ ${Util.format(B)}°\nC ≈ ${Util.format(C)}°\n面积 = ${Util.format(0.5*b*c*Math.sin(rad))}`;
+          return `a = ${Util.format(a)}\nB ≈ ${Util.format(B)}°\nC ≈ ${Util.format(C)}°\n${i18n.t('resArea')} = ${Util.format(0.5*b*c*Math.sin(rad))}`;
         }
       }
     ]
@@ -286,9 +286,7 @@ const tutorial = {
     if(!this.data[t]) return;
     this.type = t;
     this.idx = 0;
-    document.querySelectorAll('#panel-tutorial .eq-type button').forEach(b => b.classList.remove('active'));
-    const btn = document.querySelector(`#panel-tutorial [data-tut="${t}"]`);
-    if(btn) btn.classList.add('active');
+    Util.activate('#panel-tutorial', document.querySelector(`#panel-tutorial [data-tut="${t}"]`));
     this.render();
   },
   render(){
@@ -319,7 +317,7 @@ const tutorial = {
     if(L.inputs && L.inputs.length){
       html += '<div class="tutorial-inputs">';
       L.inputs.forEach(inp => {
-        html += `<div class="eq-input"><label>${Util.esc(pick(inp.label))}</label>
+        html += `<div class="eq-input"><label for="${inp.id}">${Util.esc(pick(inp.label))}</label>
           <input id="${inp.id}" inputmode="decimal" placeholder="${Util.esc(inp.ph || '')}"></div>`;
       });
       html += `<button type="button" class="action-btn" onclick="tutorial.solvePractice()">${Util.esc(t('solve'))}</button></div>`;

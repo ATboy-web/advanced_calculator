@@ -1,4 +1,4 @@
-// ===== Shared helpers: escaping, formatting, input validation =====
+// ===== Shared helpers: escaping, formatting, input validation, field rendering =====
 const Util = {
   esc(s){
     return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -23,10 +23,6 @@ const Util = {
     }
     return s;
   },
-  round(v, d){
-    const f = Math.pow(10, d === undefined ? 6 : d);
-    return Math.round((v + Number.EPSILON) * f) / f;
-  },
   // Read a numeric field, returns {ok:true,value} or {ok:false,key,params}
   num(id, opts){
     opts = opts || {};
@@ -39,21 +35,6 @@ const Util = {
     if(opts.min !== undefined && v < opts.min) return {ok:false, key:'errOutOfRange'};
     if(opts.max !== undefined && v > opts.max) return {ok:false, key:'errOutOfRange'};
     if(opts.positive && !(v > 0)) return {ok:false, key:'errOutOfRange'};
-    return {ok:true, value:v};
-  },
-  // Read an integer field as BigInt (up to unsigned 64-bit magnitude)
-  bigint(id, opts){
-    opts = opts || {};
-    const el = document.getElementById(id);
-    let raw = ((el && el.value) || '').trim().replace(/[\s,_]/g, '');
-    if(raw === '') return {ok:false, key:'errEmpty'};
-    if(!/^[+-]?\d+$/.test(raw)) return {ok:false, key:'errNonInteger'};
-    let v;
-    try { v = BigInt(raw); } catch(e){ return {ok:false, key:'errTooLarge'}; }
-    const abs = v < 0n ? -v : v;
-    if(abs > (1n << 64n) - 1n) return {ok:false, key:'errTooLarge'};
-    if(opts.min !== undefined && v < BigInt(opts.min)) return {ok:false, key:'errOutOfRange'};
-    if(opts.max !== undefined && v > BigInt(opts.max)) return {ok:false, key:'errOutOfRange'};
     return {ok:true, value:v};
   },
   // Parse an integer string in base 2..16 into BigInt, with strict digit validation
@@ -74,14 +55,44 @@ const Util = {
     }
     return {ok:true, value: neg ? -v : v};
   },
+  // Render a list of field descriptors into a container, with proper <label for>.
+  // Descriptor: {key, id, placeholder, inputmode, type, wide, select:[[value,labelKey],...]}
+  renderFields(container, fields){
+    if(!container) return;
+    const list = fields || [];
+    container.innerHTML = list.map(f => {
+      const id = f.id;
+      const label = `<label for="${id}">${Util.esc(i18n.t(f.key))}</label>`;
+      const wide = f.wide ? ' wide' : '';
+      if(f.select){
+        const opts = f.select.map(([val, labelKey], i) =>
+          `<option value="${Util.esc(val)}" ${i === 0 ? 'selected' : ''}>${Util.esc(i18n.t(labelKey))}</option>`
+        ).join('');
+        return `<div class="eq-input${wide}">${label}<select id="${id}">${opts}</select></div>`;
+      }
+      const type = f.type ? `type="${f.type}"` : '';
+      const mode = f.inputmode ? `inputmode="${f.inputmode}"` : '';
+      const ph = f.placeholder !== undefined ? `placeholder="${Util.esc(f.placeholder)}"` : '';
+      return `<div class="eq-input${wide}">${label}<input id="${id}" ${type} ${mode} ${ph}></div>`;
+    }).join('');
+  },
+  // Toggle the active button within a scope's .eq-type group
+  activate(scopeSelector, btn){
+    document.querySelectorAll(`${scopeSelector} .eq-type button`).forEach(b => b.classList.remove('active'));
+    if(btn) btn.classList.add('active');
+  },
   showResult(el, text){
     if(!el) return;
     el.textContent = text;
     el.style.display = 'block';
+    el.title = i18n.t('btnCopy');
+    el.classList.add('copyable');
   },
   showError(el, key, params){
     if(!el) return;
     el.textContent = i18n.t('err') + ': ' + i18n.t(key || 'errParse', params);
     el.style.display = 'block';
+    el.title = i18n.t('btnCopy');
+    el.classList.add('copyable');
   }
 };

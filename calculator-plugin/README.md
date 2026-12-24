@@ -2,7 +2,7 @@
 
 一款功能完整、纯本地计算的数学工具箱，常驻 uTools 呼出即用。
 
-> **V1.1.0** — 修复 48 项缺陷，重写表达式解析器与输入校验层，补齐四语国际化
+> **V1.2.0** — 统计学大参数修复、重复按等号、结果点击复制、统一输入渲染与代码瘦身
 >
 > **仓库地址：** https://github.com/ATboy-web/advanced_calculator
 
@@ -70,7 +70,7 @@
 
 - **表达式解析**：内置词法分析 + 递归下降解析器，不使用 `eval` / `new Function`，无脚本注入面。
 - **数值精度**：数论模块使用 `BigInt`，支持 64 位整数范围内的精确运算（`F(1000)` 完整精度输出）。
-- **输入校验**：所有数值输入统一走 `Util.num()` / `Util.bigint()` 校验层，空值、非数字、越界、非整数均返回本地化提示。
+- **输入校验**：所有数值输入统一走 `Util.num()` / `Util.parseBase()` 校验层，空值、非数字、越界、非整数均返回本地化提示。
 - **定义域保护**：`√(-1)`、`ln(0)`、`1/0`、`asin(2)`、`tan(90°)` 等返回明确错误而非 `NaN`。
 
 ## 文件结构
@@ -81,7 +81,7 @@ calculator-plugin/
 ├── preload.js       # uTools 生命周期与剪贴板增强
 ├── index.html       # 单页界面（11 面板）
 ├── logo.png         # 256×256 图标
-├── test.js          # 158 项回归测试（node calculator-plugin/test.js）
+├── test.js          # 172 项回归测试（node calculator-plugin/test.js）
 └── js/
     ├── i18n.js        # 四语字典 + 单位名
     ├── util.js        # 数字格式化与输入校验层
@@ -104,7 +104,7 @@ calculator-plugin/
 node calculator-plugin/test.js
 ```
 
-测试覆盖：表达式解析器边界、输入状态机、各模块数学正确性、错误处理、i18n 完整性、DOM id 唯一性、plugin.json/preload 一致性。
+测试覆盖：表达式解析器边界、输入状态机、重复按等号、统计分布大参数、数论 64 位、几何/方程/矩阵/转换/趣味/教程正确性、错误处理、i18n 完整性、DOM id 唯一性、plugin.json/preload 一致性。
 
 ## 技术说明
 

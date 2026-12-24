@@ -1,9 +1,10 @@
 // ===== Calculator Engine =====
 const calc = {
   display: '',
-  memory: 0,
   newNumber: true,
   justEvaluated: false,
+  lastExpr: '',
+  lastResult: '',
   degMode: true,
   history: [],
   lastError: null,
@@ -204,6 +205,8 @@ const calc = {
     this.display = '';
     this.newNumber = true;
     this.justEvaluated = false;
+    this.lastExpr = '';
+    this.lastResult = '';
     this.lastError = null;
     this.updateDisplay();
   },
@@ -259,10 +262,25 @@ const calc = {
 
   calculate(){
     try {
+      // 重复按 = ：用上次的结果重复上次运算（如 2+3= → 5，再 = → 8）
+      if(this.justEvaluated && this.lastExpr){
+        try {
+          const repeated = MathExpr.evaluate(this.display + this.lastExpr, { deg:this.degMode });
+          const formattedRepeat = Util.format(repeated, 14);
+          this.addHistory(this.display + this.lastExpr, formattedRepeat);
+          this.display = formattedRepeat;
+          this.justEvaluated = true;
+          this.lastError = null;
+          this.updateDisplay();
+          if(typeof renderHistory === 'function') renderHistory();
+          return;
+        } catch(e){ /* 重复运算失败则继续按常规计算 */ }
+      }
       const result = this.evaluateSafe();
       const expr = this.display;
       const formatted = Util.format(result, 14);
       this.addHistory(expr, formatted);
+      this.lastExpr = this.extractLastOperation(expr);
       this.display = formatted;
       this.newNumber = true;
       this.justEvaluated = true;
@@ -279,29 +297,22 @@ const calc = {
     }
   },
 
-  // ---- scientific helpers ----
-  toRad(d){ return this.degMode ? d * Math.PI / 180 : d; },
-  fromRad(r){ return this.degMode ? r * 180 / Math.PI : r; },
+  // 从表达式末尾提取「运算符 + 操作数」，供重复按 = 使用
+  extractLastOperation(expr){
+    const m = String(expr).match(/([+−×÷^])(\(?[0-9.]+\)?|π|e)$/);
+    if(!m) return '';
+    let op = m[1], rhs = m[2];
+    if(op === '^' && rhs.indexOf('^') >= 0) return '';
+    return op + rhs;
+  },
 
-  // Insert a function template around the trailing number or wrap the whole expression
-  applyFunc(name){
-    if(this.lastError){ this.clear(); }
-    const tokenRe = /([0-9.]+|π|e)$/;
-    const m = this.display.match(tokenRe);
-    let inner;
-    if(m){
-      inner = this.display.slice(0, this.display.length - m[1].length);
-      inner = inner + ' ' + m[1];
-    } else {
-      inner = this.display;
-    }
-    inner = inner.trim();
-    if(!inner){ this.display = ''; this.updateDisplay(); return; }
-    this.display = name + '(' + inner + ')';
-    this.newNumber = false;
-    this.justEvaluated = false;
-    this.updateDisplay();
-    this.calculate();
+  // ---- scientific helpers ----
+  // Hoisted map: fn name -> MathExpr function name (null = postfix/power style)
+  SCI_FUNCS: {
+    sin:'sin', cos:'cos', tan:'tan',
+    asin:'asin', acos:'acos', atan:'atan',
+    ln:'ln', log:'log', sqrt:'sqrt', abs:'abs',
+    exp:'exp', ceil:'ceil', floor:'floor'
   },
 
   sciFunc(fn){
@@ -318,13 +329,7 @@ const calc = {
       return;
     }
 
-    const map = {
-      sin:'sin', cos:'cos', tan:'tan',
-      asin:'asin', acos:'acos', atan:'atan',
-      ln:'ln', log:'log', sqrt:'sqrt', abs:'abs',
-      exp:'exp', ceil:'ceil', floor:'floor',
-      square:null, cube:null, reciprocal:null, factorial:null, '10x':null, '2x':null
-    };
+    const map = this.SCI_FUNCS;
 
     try {
       // postfix / power style operations apply to the trailing atomic term or whole expression
@@ -393,6 +398,7 @@ const calc = {
     this.display = String(h.result);
     this.newNumber = true;
     this.justEvaluated = true;
+    this.lastExpr = this.extractLastOperation(h.expr || '');
     this.updateDisplay();
   }
 };

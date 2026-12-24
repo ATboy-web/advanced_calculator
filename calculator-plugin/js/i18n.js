@@ -43,7 +43,7 @@ const i18n = {
       resArea:'面积', resPerimeter:'周长', resVolume:'体积', resSurface:'表面积', resLateral:'侧面积', resDiagonal:'对角线',
       resSemiPerimeter:'半周长', resMedianLine:'中位线', resInteriorAngle:'内角', resCircumRadius:'外接圆半径',
       resInRadius:'内切圆半径', resFocalDist:'焦距 c', resEccentricity:'离心率 e', resCircumference:'周长',
-      resSlantHeight:'母线 l', resHypotenuse:'斜边 c', resArcLength:'弧长', resSectorArea:'扇形面积',
+      resSlantHeight:'母线 l', resHypotenuse:'斜边 c', resArcLength:'弧长', resSectorArea:'扇形面积', resError:'误差', lblNotPerfectCube:'x₀ 不是完全立方数',
       resDelta:'判别式 Δ', resNoSolution:'无解', resInfinite:'无穷多解', resSystemNoUnique:'方程组无唯一解',
       resSingular:'矩阵不可逆（det ≈ 0）', resDet:'det(A)', resInverse:'A⁻¹', resNoRealRoots:'无实数根',
       resCount:'样本数 n', resSum:'总和', resMean:'均值', resMedian:'中位数', resMin:'最小值', resMax:'最大值',
@@ -64,7 +64,7 @@ const i18n = {
       errTorus:'大半径 R 必须大于小半径 r', errAbsoluteZero:'低于绝对零度',
       errBaseDigits:'数字不符合所选进制：{char}', errBaseInteger:'进制转换仅支持整数', errNumberFormat:'请输入有效数字',
       msgNoHistory:'暂无计算记录', msgCopied:'已复制', btnUse:'使用', btnCopy:'复制', btnDelete:'删除',
-      jin:'斤', liang:'两', base10:'十进制', base2:'二进制', base8:'八进制', base16:'十六进制'
+      base10:'十进制', base2:'二进制', base8:'八进制', base16:'十六进制'
     },
     en: {
       title:'Advanced Calculator', lang:'Language', triangleSAS:'SAS Triangle',
@@ -107,7 +107,7 @@ const i18n = {
       resArea:'Area', resPerimeter:'Perimeter', resVolume:'Volume', resSurface:'Surface area', resLateral:'Lateral area', resDiagonal:'Diagonal',
       resSemiPerimeter:'Semi-perimeter', resMedianLine:'Median line', resInteriorAngle:'Interior angle', resCircumRadius:'Circumradius',
       resInRadius:'Inradius', resFocalDist:'Focal distance c', resEccentricity:'Eccentricity e', resCircumference:'Circumference',
-      resSlantHeight:'Slant height l', resHypotenuse:'Hypotenuse c', resArcLength:'Arc length', resSectorArea:'Sector area',
+      resSlantHeight:'Slant height l', resHypotenuse:'Hypotenuse c', resArcLength:'Arc length', resSectorArea:'Sector area', resError:'Error', lblNotPerfectCube:'x₀ is not a perfect cube',
       resDelta:'Discriminant Δ', resNoSolution:'No solution', resInfinite:'Infinitely many solutions', resSystemNoUnique:'No unique solution',
       resSingular:'Matrix is singular (det ≈ 0)', resDet:'det(A)', resInverse:'A⁻¹', resNoRealRoots:'No real roots',
       resCount:'Sample size n', resSum:'Sum', resMean:'Mean', resMedian:'Median', resMin:'Min', resMax:'Max',
@@ -128,7 +128,7 @@ const i18n = {
       errTorus:'Major radius R must be greater than minor radius r', errAbsoluteZero:'Below absolute zero',
       errBaseDigits:'Digit not valid for the selected base: {char}', errBaseInteger:'Base conversion supports integers only', errNumberFormat:'Please enter a valid number',
       msgNoHistory:'No calculation history', msgCopied:'Copied', btnUse:'Use', btnCopy:'Copy', btnDelete:'Delete',
-      jin:'jin (500 g)', liang:'liang (50 g)', base10:'Decimal', base2:'Binary', base8:'Octal', base16:'Hexadecimal'
+      base10:'Decimal', base2:'Binary', base8:'Octal', base16:'Hexadecimal'
     },
     hi: {
       title:'उन्नत कैलकुलेटर', lang:'भाषा', triangleSAS:'SAS त्रिभुज',
@@ -171,7 +171,7 @@ const i18n = {
       resArea:'क्षेत्रफल', resPerimeter:'परिमाप', resVolume:'आयतन', resSurface:'पृष्ठीय क्षेत्रफल', resLateral:'पार्श्व क्षेत्रफल', resDiagonal:'विकर्ण',
       resSemiPerimeter:'अर्ध परिमाप', resMedianLine:'मध्यरेखा', resInteriorAngle:'आंतरिक कोण', resCircumRadius:'परित्रिज्या',
       resInRadius:'अंतःत्रिज्या', resFocalDist:'नाभि दूरी c', resEccentricity:'उत्केंद्रता e', resCircumference:'परिधि',
-      resSlantHeight:'तिर्यक ऊँचाई l', resHypotenuse:'कर्ण c', resArcLength:'चाप लंबाई', resSectorArea:'त्रिज्यखंड क्षेत्रफल',
+      resSlantHeight:'तिर्यक ऊँचाई l', resHypotenuse:'कर्ण c', resArcLength:'चाप लंबाई', resSectorArea:'त्रिज्यखंड क्षेत्रफल', resError:'त्रुटि', lblNotPerfectCube:'x₀ पूर्ण घन नहीं है',
       resDelta:'विविक्तकर Δ', resNoSolution:'कोई हल नहीं', resInfinite:'अनंत हल', resSystemNoUnique:'अद्वितीय हल नहीं',
       resSingular:'मैट्रिक्स व्युत्क्रमणीय नहीं (det ≈ 0)', resDet:'det(A)', resInverse:'A⁻¹', resNoRealRoots:'कोई वास्तविक मूल नहीं',
       resCount:'नमूना संख्या n', resSum:'योग', resMean:'माध्य', resMedian:'माध्यिका', resMin:'न्यूनतम', resMax:'अधिकतम',
@@ -192,7 +192,7 @@ const i18n = {
       errTorus:'बड़ी त्रिज्या R छोटी त्रिज्या r से बड़ी होनी चाहिए', errAbsoluteZero:'परम शून्य से नीचे',
       errBaseDigits:'अंक चयनित आधार के लिए मान्य नहीं: {char}', errBaseInteger:'आधार रूपांतरण केवल पूर्णांक के लिए है', errNumberFormat:'कृपया मान्य संख्या दर्ज करें',
       msgNoHistory:'कोई गणना इतिहास नहीं', msgCopied:'कॉपी हो गया', btnUse:'उपयोग', btnCopy:'कॉपी', btnDelete:'हटाएँ',
-      jin:'जिन (500 g)', liang:'लियांग (50 g)', base10:'दशमलव', base2:'द्विआधारी', base8:'अष्टाधारी', base16:'षोडश आधारी'
+      base10:'दशमलव', base2:'द्विआधारी', base8:'अष्टाधारी', base16:'षोडश आधारी'
     },
     es: {
       title:'Calculadora Avanzada', lang:'Idioma', triangleSAS:'Triángulo LAL',
@@ -235,7 +235,7 @@ const i18n = {
       resArea:'Área', resPerimeter:'Perímetro', resVolume:'Volumen', resSurface:'Área superficial', resLateral:'Área lateral', resDiagonal:'Diagonal',
       resSemiPerimeter:'Semiperímetro', resMedianLine:'Línea media', resInteriorAngle:'Ángulo interior', resCircumRadius:'Circunradio',
       resInRadius:'Inradio', resFocalDist:'Distancia focal c', resEccentricity:'Excentricidad e', resCircumference:'Circunferencia',
-      resSlantHeight:'Generatriz l', resHypotenuse:'Hipotenusa c', resArcLength:'Longitud de arco', resSectorArea:'Área del sector',
+      resSlantHeight:'Generatriz l', resHypotenuse:'Hipotenusa c', resArcLength:'Longitud de arco', resSectorArea:'Área del sector', resError:'Error', lblNotPerfectCube:'x₀ no es un cubo perfecto',
       resDelta:'Discriminante Δ', resNoSolution:'Sin solución', resInfinite:'Infinitas soluciones', resSystemNoUnique:'Sin solución única',
       resSingular:'Matriz no invertible (det ≈ 0)', resDet:'det(A)', resInverse:'A⁻¹', resNoRealRoots:'Sin raíces reales',
       resCount:'Tamaño de muestra n', resSum:'Suma', resMean:'Media', resMedian:'Mediana', resMin:'Mínimo', resMax:'Máximo',
@@ -256,7 +256,7 @@ const i18n = {
       errTorus:'El radio mayor R debe ser mayor que el radio menor r', errAbsoluteZero:'Por debajo del cero absoluto',
       errBaseDigits:'Dígito no válido para la base seleccionada: {char}', errBaseInteger:'La conversión de base solo admite enteros', errNumberFormat:'Introduzca un número válido',
       msgNoHistory:'Sin historial de cálculos', msgCopied:'Copiado', btnUse:'Usar', btnCopy:'Copiar', btnDelete:'Eliminar',
-      jin:'jin (500 g)', liang:'liang (50 g)', base10:'Decimal', base2:'Binario', base8:'Octal', base16:'Hexadecimal'
+      base10:'Decimal', base2:'Binario', base8:'Octal', base16:'Hexadecimal'
     }
   },
   t(key, params){
