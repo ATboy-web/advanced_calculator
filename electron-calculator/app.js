@@ -2980,7 +2980,9 @@ function drawCurve3D() {
         if (isFinite(x) && isFinite(y) && isFinite(z)) {
           points.push(new THREE.Vector3(x, z, y)); // swap y/z for correct orientation
         }
-      } catch (e) {}
+      } catch (e) {
+        /* 单点求值失败则跳过 */
+      }
     }
 
     if (points.length < 2) {
@@ -4705,6 +4707,7 @@ function calculateApplied() {
           h = +$('odeH').value,
           n = +$('odeN').value;
         // ODE 需要特殊的函数构建 (x,y) 而不是 (x,n)
+        let odeFn;
         try {
           const safe = expr
             .replace(/\^/g, '**')
