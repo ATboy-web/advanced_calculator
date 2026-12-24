@@ -4,8 +4,7 @@ const fun = {
   defaultRates: { CNY:1, USD:7.20, EUR:7.80, GBP:9.10, JPY:0.0480, KRW:0.00530, HKD:0.920, TWD:0.220 },
   setType(t, btn){
     this.type = t;
-    document.querySelectorAll('#panel-fun .eq-type button').forEach(b => b.classList.remove('active'));
-    if(btn) btn.classList.add('active');
+    Util.activate('#panel-fun', btn);
     this.renderInputs();
   },
   fields(){
@@ -51,20 +50,25 @@ const fun = {
     };
   },
   renderInputs(){
-    const el = document.getElementById('funInputs');
-    if(!el) return;
-    const list = this.fields()[this.type] || [];
-    el.innerHTML = list.map(f => {
-      const label = `<label>${Util.esc(i18n.t(f.key))}</label>`;
-      if(f.select){
-        const opts = f.select.map(([val, labelKey], i) =>
-          `<option value="${Util.esc(val)}" ${i === 0 ? 'selected' : ''}>${Util.esc(i18n.t(labelKey))}</option>`
-        ).join('');
-        return `<div class="eq-input">${label}<select id="${f.id}">${opts}</select></div>`;
-      }
-      const type = f.text ? 'type="text"' : 'inputmode="decimal"';
-      return `<div class="eq-input">${label}<input id="${f.id}" ${type} placeholder="0"></div>`;
-    }).join('') + (this.type === 'currency' ? `<div class="hint">${Util.esc(i18n.t('resRatesNote'))}</div>` : '');
+    const host = document.getElementById('funInputs');
+    const fields = (this.fields()[this.type] || []).map(f => {
+      if(f.select) return { id:f.id, key:f.key, select:f.select };
+      const isText = f.text || f.id === 'f_num';
+      return {
+        id: f.id,
+        key: f.key,
+        type: 'text',
+        inputmode: isText ? undefined : 'decimal',
+        placeholder: '0'
+      };
+    });
+    Util.renderFields(host, fields);
+    if(this.type === 'currency' && host){
+      const hint = document.createElement('div');
+      hint.className = 'hint';
+      hint.textContent = i18n.t('resRatesNote');
+      host.appendChild(hint);
+    }
   },
   readSelect(id){
     const el = document.getElementById(id);

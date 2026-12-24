@@ -3,8 +3,8 @@ const numbertheory = {
   type: 'prime',
   setType(t, btn){
     this.type = t;
-    document.querySelectorAll('#panel-numbertheory .eq-type button').forEach(b => b.classList.remove('active'));
-    if(btn) btn.classList.add('active');
+    Util.activate('#panel-numbertheory', btn);
+
     this.renderInputs();
   },
   fields(){
@@ -18,12 +18,10 @@ const numbertheory = {
     };
   },
   renderInputs(){
-    const el = document.getElementById('ntInputs');
-    if(!el) return;
-    const list = this.fields()[this.type] || [];
-    el.innerHTML = list.map(f =>
-      `<div class="eq-input"><label>${Util.esc(i18n.t(f.key))}</label><input id="${f.id}" inputmode="numeric" placeholder="0"></div>`
-    ).join('');
+    const list = (this.fields()[this.type] || []).map(f => ({
+      id: f.id, key: f.key, type: 'text', inputmode: 'numeric', placeholder: '0'
+    }));
+    Util.renderFields(document.getElementById('ntInputs'), list);
   },
   // Deterministic Miller-Rabin for 64-bit range
   isPrimeBig(n){
@@ -108,12 +106,7 @@ const numbertheory = {
     for(const p of factors) result = result / p * (p - 1n);
     return result;
   },
-  febBig(n){
-    if(n <= 0) return 0n;
-    let a = 0n, b = 1n;
-    for(let i = 0; i < n; i++){ const t = a + b; a = b; b = t; }
-    return a;
-  },
+
   fibFast(n){
     // Fast doubling: returns F(n)
     const rec = (k) => {

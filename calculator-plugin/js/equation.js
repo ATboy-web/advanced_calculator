@@ -3,31 +3,53 @@ const equation = {
   type: 'linear',
   setType(t, btn){
     this.type = t;
-    document.querySelectorAll('#panel-equation .eq-type button').forEach(b => b.classList.remove('active'));
-    if(btn) btn.classList.add('active');
+    Util.activate('#panel-equation', btn);
     this.renderInputs();
+  },
+  fields(){
+    return {
+      linear: [{id:'eq_a', key:null, label:'a', placeholder:'2'}, {id:'eq_b', key:null, label:'b', placeholder:'3'}],
+      quadratic: [{id:'eq_a', key:null, label:'a', placeholder:'1'}, {id:'eq_b', key:null, label:'b', placeholder:'-5'}, {id:'eq_c', key:null, label:'c', placeholder:'6'}],
+      system: [
+        {id:'eq_a1', key:null, label:'a₁', placeholder:'2', rowStart:true},
+        {id:'eq_b1', key:null, label:'b₁', placeholder:'3'},
+        {id:'eq_c1', key:null, label:'c₁', placeholder:'8'},
+        {id:'eq_a2', key:null, label:'a₂', placeholder:'1', rowStart:true},
+        {id:'eq_b2', key:null, label:'b₂', placeholder:'-1'},
+        {id:'eq_c2', key:null, label:'c₂', placeholder:'1'}
+      ]
+    };
+  },
+  descText(){
+    return {
+      linear: 'ax + b = 0',
+      quadratic: 'ax² + bx + c = 0',
+      system: 'a₁x + b₁y = c₁ ; a₂x + b₂y = c₂'
+    }[this.type] || '';
   },
   renderInputs(){
     const el = document.getElementById('eqInputs');
     if(!el) return;
-    const T = k => Util.esc(i18n.t(k));
-    const html = {
-      linear: `<div class="eq-input"><label>a</label><input id="eq_a" inputmode="decimal" placeholder="2"></div>
-               <div class="eq-input"><label>b</label><input id="eq_b" inputmode="decimal" placeholder="3"></div>
-               <div class="eq-desc">ax + b = 0</div>`,
-      quadratic: `<div class="eq-input"><label>a</label><input id="eq_a" inputmode="decimal" placeholder="1"></div>
-                  <div class="eq-input"><label>b</label><input id="eq_b" inputmode="decimal" placeholder="-5"></div>
-                  <div class="eq-input"><label>c</label><input id="eq_c" inputmode="decimal" placeholder="6"></div>
-                  <div class="eq-desc">ax² + bx + c = 0</div>`,
-      system: `<div class="eq-row"><div class="eq-input"><label>a₁</label><input id="eq_a1" inputmode="decimal" placeholder="2"></div>
-               <div class="eq-input"><label>b₁</label><input id="eq_b1" inputmode="decimal" placeholder="3"></div>
-               <div class="eq-input"><label>c₁</label><input id="eq_c1" inputmode="decimal" placeholder="8"></div></div>
-               <div class="eq-row"><div class="eq-input"><label>a₂</label><input id="eq_a2" inputmode="decimal" placeholder="1"></div>
-               <div class="eq-input"><label>b₂</label><input id="eq_b2" inputmode="decimal" placeholder="-1"></div>
-               <div class="eq-input"><label>c₂</label><input id="eq_c2" inputmode="decimal" placeholder="1"></div></div>
-               <div class="eq-desc">a₁x + b₁y = c₁ ; a₂x + b₂y = c₂</div>`
-    };
-    el.innerHTML = html[this.type] || '';
+    const list = this.fields()[this.type] || [];
+    let html = '';
+    if(this.type === 'system'){
+      // 每三个输入一行
+      for(let i = 0; i < list.length; i += 3){
+        html += '<div class="eq-row">';
+        list.slice(i, i + 3).forEach(f => {
+          html += `<div class="eq-input"><label for="${f.id}">${Util.esc(f.label)}</label>
+            <input id="${f.id}" inputmode="decimal" placeholder="${Util.esc(f.placeholder)}"></div>`;
+        });
+        html += '</div>';
+      }
+    } else {
+      html = list.map(f =>
+        `<div class="eq-input"><label for="${f.id}">${Util.esc(f.label)}</label>
+          <input id="${f.id}" inputmode="decimal" placeholder="${Util.esc(f.placeholder)}"></div>`
+      ).join('');
+    }
+    html += `<div class="eq-desc">${Util.esc(this.descText())}</div>`;
+    el.innerHTML = html;
   },
   solve(){
     const el = document.getElementById('eqResult');

@@ -3,37 +3,58 @@ const statistics = {
   type: 'combination',
   setType(t, btn){
     this.type = t;
-    document.querySelectorAll('#panel-statistics .eq-type button').forEach(b => b.classList.remove('active'));
-    if(btn) btn.classList.add('active');
+    Util.activate('#panel-statistics', btn);
     this.renderInputs();
   },
   fields(){
     return {
-      combination: [{id:'s_n', key:'lblN', opts:{integer:true, min:0, max:2000}}, {id:'s_r', key:'lblR', opts:{integer:true, min:0, max:2000}}],
-      permutation: [{id:'s_n', key:'lblN', opts:{integer:true, min:0, max:2000}}, {id:'s_r', key:'lblR', opts:{integer:true, min:0, max:2000}}],
-      descriptive: [{id:'s_data', key:'lblData', wide:true, text:true}],
-      binomial: [{id:'s_n', key:'lblN', opts:{integer:true, min:0}}, {id:'s_p', key:'lblProb', opts:{min:0, max:1}}, {id:'s_k', key:'lblK', opts:{integer:true, min:0}}],
-      normal: [{id:'s_mu', key:'lblMu'}, {id:'s_sigma', key:'lblSigma', opts:{positive:true}}, {id:'s_x', key:'lblX'}],
-      poisson: [{id:'s_lambda', key:'lblLambda', opts:{positive:true}}, {id:'s_k', key:'lblK', opts:{integer:true, min:0}}]
+      combination: [{id:'s_n', key:'lblN', opts:{integer:true, min:0, max:2000}, placeholder:'10'}, {id:'s_r', key:'lblR', opts:{integer:true, min:0, max:2000}, placeholder:'3'}],
+      permutation: [{id:'s_n', key:'lblN', opts:{integer:true, min:0, max:2000}, placeholder:'10'}, {id:'s_r', key:'lblR', opts:{integer:true, min:0, max:2000}, placeholder:'3'}],
+      descriptive: [{id:'s_data', key:'lblData', wide:true, text:true, placeholder:'1, 2, 3, 4, 5'}],
+      binomial: [{id:'s_n', key:'lblN', opts:{integer:true, min:0}, placeholder:'10'}, {id:'s_p', key:'lblProb', opts:{min:0, max:1}, placeholder:'0.5'}, {id:'s_k', key:'lblK', opts:{integer:true, min:0}, placeholder:'5'}],
+      normal: [{id:'s_mu', key:'lblMu', placeholder:'0'}, {id:'s_sigma', key:'lblSigma', opts:{positive:true}, placeholder:'1'}, {id:'s_x', key:'lblX', placeholder:'1.96'}],
+      poisson: [{id:'s_lambda', key:'lblLambda', opts:{positive:true}, placeholder:'3'}, {id:'s_k', key:'lblK', opts:{integer:true, min:0}, placeholder:'2'}]
     };
   },
   renderInputs(){
-    const el = document.getElementById('statInputs');
-    if(!el) return;
-    const list = this.fields()[this.type] || [];
-    el.innerHTML = list.map(f =>
-      `<div class="eq-input${f.wide ? ' wide' : ''}"><label>${Util.esc(i18n.t(f.key))}</label>
-        <input id="${f.id}" ${f.text ? 'type="text"' : 'inputmode="decimal"'} placeholder="0"></div>`
-    ).join('');
+    const list = (this.fields()[this.type] || []).map(f => ({
+      id: f.id,
+      key: f.key,
+      wide: f.wide,
+      type: 'text',
+      inputmode: f.text ? undefined : 'decimal',
+      placeholder: f.placeholder || '0'
+    }));
+    Util.renderFields(document.getElementById('statInputs'), list);
   },
 
-  // log-gamma based helpers keep large inputs finite
+  // ln(n!) via Lanczos approximation of lgamma — stays finite for any n
   logFact(n){
-    if(n < 0) return NaN;
+    if(!isFinite(n) || n < 0) return NaN;
+    if(!Number.isInteger(n)) return this.logGamma(n + 1);
     if(n <= 1) return 0;
-    if(n < 1000) return Math.log(this._factNum(n));
-    // Stirling
-    return n * Math.log(n) - n + 0.5 * Math.log(2 * Math.PI * n) + 1 / (12 * n) - 1 / (360 * Math.pow(n, 3));
+    // direct product for small n keeps full precision
+    if(n <= 20) return Math.log(this._factNum(n));
+    // Stirling series; error < 1e-10 for n > 20
+    const inv = 1 / n;
+    return n * Math.log(n) - n + 0.5 * Math.log(2 * Math.PI * n)
+      + inv * (1 / 12 - inv * inv * (1 / 360 - inv * inv / 1260));
+  },
+  // Lanczos log-gamma (g=7, n=9), accurate to ~15 digits
+  logGamma(z){
+    const g = 7;
+    const c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028,
+      771.32342877765313, -176.61502916214059, 12.507343278686905,
+      -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+    if(z < 0.5){
+      // reflection formula
+      return Math.log(Math.PI / Math.sin(Math.PI * z)) - this.logGamma(1 - z);
+    }
+    z -= 1;
+    let x = c[0];
+    for(let i = 1; i < g + 2; i++) x += c[i] / (z + i);
+    const t = z + g + 0.5;
+    return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
   },
   _factNum(n){
     let r = 1;
@@ -83,9 +104,58 @@ const statistics = {
     const lc = this.logComb(n, k);
     return Math.exp(lc + k * Math.log(p) + (n - k) * Math.log(1 - p));
   },
+  // Binomial CDF via log-space recurrence — O(k) cheap multiplications, no log in loop
+  binCDF(n, k, p){
+    if(k < 0) return 0;
+    if(k >= n) return 1;
+    if(p <= 0) return 1;
+    if(p >= 1) return k >= n ? 1 : 0;
+    const logP = Math.log(p), logQ = Math.log(1 - p);
+    const logRatio = logP - logQ;
+    let logpmf = n * logQ; // log P(X=0)
+    let sum = Math.exp(logpmf), term = sum;
+    for(let i = 1; i <= k; i++){
+      logpmf += Math.log((n - i + 1) / i) + logRatio;
+      term = Math.exp(logpmf);
+      sum += term;
+    }
+    return Math.min(1, sum);
+  },
+  // Upper tail P(X > k) computed directly to avoid 1-cdf precision loss
+  binUpper(n, k, p){
+    if(k < 0) return 1;
+    if(k >= n) return 0;
+    if(p <= 0) return 0;
+    if(p >= 1) return k < n ? 1 : 0;
+    const logP = Math.log(p), logQ = Math.log(1 - p);
+    const logRatio = logP - logQ;
+    // start from the larger tail to keep terms significant
+    if(k < n / 2){
+      return Math.max(0, 1 - this.binCDF(n, k, p));
+    }
+    let logpmf = this.logComb(n, n) + n * logP; // P(X=n)
+    let sum = Math.exp(logpmf);
+    for(let i = n - 1; i > k; i--){
+      logpmf += Math.log((i + 1) / (n - i)) - logRatio;
+      sum += Math.exp(logpmf);
+    }
+    return Math.min(1, sum);
+  },
   poisPMF(lam, k){
     if(k < 0) return 0;
+    if(lam === 0) return k === 0 ? 1 : 0;
     return Math.exp(-lam + k * Math.log(lam) - this.logFact(k));
+  },
+  poisCDF(lam, k){
+    if(k < 0) return 0;
+    if(lam === 0) return 1;
+    let logpmf = -lam; // log P(X=0)
+    let sum = Math.exp(logpmf);
+    for(let i = 1; i <= k; i++){
+      logpmf += Math.log(lam) - Math.log(i);
+      sum += Math.exp(logpmf);
+    }
+    return Math.min(1, sum);
   },
 
   parseData(raw){
@@ -160,12 +230,12 @@ const statistics = {
       if(k > n) return Util.showError(el, 'errOutOfRange');
       if(n > 100000) return Util.showError(el, 'errTooLarge');
       const pmf = this.binPMF(n, k, p);
-      let cdf = 0;
-      for(let i = 0; i <= k; i++) cdf += this.binPMF(n, i, p);
+      const cdf = this.binCDF(n, k, p);
+      const upper = this.binUpper(n, k, p);
       Util.showResult(el, [
         `${t('resProbEQ')} = ${F(pmf)}`,
         `${t('resProbLE')} = ${F(cdf)}`,
-        `${t('resProbGT')} = ${F(1 - cdf)}`,
+        `${t('resProbGT')} = ${F(upper)}`,
         `${t('resExpect')} = ${F(n * p)}`,
         `${t('resVarDist')} = ${F(n * p * (1 - p))}`
       ].join('\n'));
@@ -191,12 +261,11 @@ const statistics = {
       for(const r of [lR, kR]) if(!r.ok) return Util.showError(el, r.key, r.params);
       const lam = lR.value, k = kR.value;
       const pmf = this.poisPMF(lam, k);
-      let cdf = 0;
-      for(let i = 0; i <= k; i++) cdf += this.poisPMF(lam, i);
+      const cdf = this.poisCDF(lam, k);
       Util.showResult(el, [
         `${t('resProbEQ')} = ${F(pmf)}`,
         `${t('resProbLE')} = ${F(cdf)}`,
-        `${t('resProbGT')} = ${F(1 - cdf)}`,
+        `${t('resProbGT')} = ${F(Math.max(0, 1 - cdf))}`,
         `${t('resExpect')} = ${F(lam)}`,
         `${t('resVarDist')} = ${F(lam)}`
       ].join('\n'));

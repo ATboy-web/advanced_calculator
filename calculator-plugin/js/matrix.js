@@ -5,8 +5,8 @@ const matrix = {
   setOp(o, btn){
     this.op = o;
     this.size = (o === 'determinant' || o === 'inverse') ? 3 : 2;
-    document.querySelectorAll('#panel-matrix .eq-type button').forEach(b => b.classList.remove('active'));
-    if(btn) btn.classList.add('active');
+    Util.activate('#panel-matrix', btn);
+
     this.renderInputs();
   },
   renderInputs(){

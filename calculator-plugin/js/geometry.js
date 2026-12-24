@@ -3,8 +3,8 @@ const geometry = {
   type: 'circle',
   setType(t, btn){
     this.type = t;
-    document.querySelectorAll('#panel-geometry .eq-type button').forEach(b => b.classList.remove('active'));
-    if(btn) btn.classList.add('active');
+    Util.activate('#panel-geometry', btn);
+
     this.renderInputs();
   },
   fields(){
@@ -24,12 +24,10 @@ const geometry = {
     };
   },
   renderInputs(){
-    const el = document.getElementById('geoInputs');
-    if(!el) return;
-    const list = this.fields()[this.type] || [];
-    el.innerHTML = list.map(f =>
-      `<div class="eq-input"><label>${Util.esc(i18n.t(f.key))}</label><input id="${f.id}" inputmode="decimal" placeholder="0"></div>`
-    ).join('');
+    const list = (this.fields()[this.type] || []).map(f => ({
+      id: f.id, key: f.key, type: 'text', inputmode: 'decimal', placeholder: '0'
+    }));
+    Util.renderFields(document.getElementById('geoInputs'), list);
   },
   calculate(){
     const el = document.getElementById('geoResult');
