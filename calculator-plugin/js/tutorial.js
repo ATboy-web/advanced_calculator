@@ -69,10 +69,14 @@ const tutorial = {
           if(!isFinite(x0)) return i18n.t('errInvalidInput');
           try {
             const f = MathExpr.compile(v.df || 'x^2', { vars:{ x:0 } });
-            const h = Math.max(1e-6, Math.abs(x0) * 1e-6);
-            const central = (f.evaluate({x:x0+h}) - f.evaluate({x:x0-h})) / (2*h);
+            // 中心差分 + Richardson 外推：O(h²) → O(h⁴)，对振荡/大 |x| 更稳
+            const central = (h) => (f.evaluate({x:x0+h}) - f.evaluate({x:x0-h})) / (2*h);
+            const h1 = Math.max(1e-5, Math.abs(x0) * 1e-5);
+            const d1 = central(h1);
+            const d2 = central(h1 / 2);
+            const rich = (4 * d2 - d1) / 3;
             const fx = f.evaluate({x:x0});
-            return `f(${x0}) = ${Util.format(fx)}\nf'(${x0}) ≈ ${Util.format(central)}`;
+            return `f(${x0}) = ${Util.format(fx)}\nf'(${x0}) ≈ ${Util.format(rich)}\n${i18n.t('lblErrEstimate')} ≈ ${Util.format(Math.abs(rich - d2))}`;
           } catch(e){
             return i18n.t('err') + ': ' + i18n.t(e.key || 'errParse', e.params || null);
           }
@@ -91,14 +95,25 @@ const tutorial = {
           if(a === b) return '∫ = 0';
           try {
             const f = MathExpr.compile(v.ifn || 'x^2', { vars:{ x:0 } });
-            const n = 20000;
-            const h = (b - a) / n;
-            let sum = f.evaluate({x:a}) + f.evaluate({x:b});
-            for(let i = 1; i < n; i++){
-              sum += (i % 2 === 1 ? 4 : 2) * f.evaluate({x: a + i * h});
-            }
-            const area = sum * h / 3;
-            return `∫[${Util.format(a)}, ${Util.format(b)}] f(x) dx ≈ ${Util.format(area)}`;
+            // 自适应 Simpson：递归细分直到相邻两次估计误差 < tol，并给出误差估计
+            const simpson = (x0, x1, f0, f1, fm) => (x1 - x0) / 6 * (f0 + 4 * fm + f1);
+            const adaptive = (x0, x1, f0, f1, fm, whole, tol, depth) => {
+              const mid = (x0 + x1) / 2, lmid = (x0 + mid) / 2, rmid = (mid + x1) / 2;
+              const flm = f.evaluate({x:lmid}), frm = f.evaluate({x:rmid});
+              const left = simpson(x0, mid, f0, fm, flm);
+              const right = simpson(mid, x1, fm, f1, frm);
+              const delta = left + right - whole;
+              if(depth <= 0 || Math.abs(delta) <= 15 * tol){
+                return { value: left + right + delta / 15, err: Math.abs(delta) / 15 };
+              }
+              const L = adaptive(x0, mid, f0, fm, flm, left, tol / 2, depth - 1);
+              const R = adaptive(mid, x1, fm, f1, frm, right, tol / 2, depth - 1);
+              return { value: L.value + R.value, err: L.err + R.err };
+            };
+            const f0 = f.evaluate({x:a}), f1 = f.evaluate({x:b}), fm = f.evaluate({x:(a+b)/2});
+            const whole = simpson(a, b, f0, f1, fm);
+            const res = adaptive(a, b, f0, f1, fm, whole, 1e-9, 14);
+            return `∫[${Util.format(a)}, ${Util.format(b)}] f(x) dx ≈ ${Util.format(res.value)}\n${i18n.t('lblErrEstimate')} ≈ ${Util.format(res.err)}\n${i18n.t('lblConvergenceNote')}`;
           } catch(e){
             return i18n.t('err') + ': ' + i18n.t(e.key || 'errParse', e.params || null);
           }

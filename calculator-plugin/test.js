@@ -551,8 +551,8 @@ const moduleFiles = ['equation.js','matrix.js','geometry.js','statistics.js','nu
 const usedKeys = new Set();
 moduleFiles.forEach(f => {
   const src = fs.readFileSync(path.join(jsDir, f), 'utf8');
-  [...src.matchAll(/i18n\.t\('([^']+)'/g)].forEach(m => usedKeys.add(m[1]));
-  [...src.matchAll(/(?<![A-Za-z_])t\('([A-Za-z0-9_]+)'\)/g)].forEach(m => usedKeys.add(m[1]));
+  [...src.matchAll(/i18n\.t\('([^']+)'(?=[,)])/g)].forEach(m => usedKeys.add(m[1]));
+  [...src.matchAll(/(?<![A-Za-z_])t\('([A-Za-z0-9_]+)'(?=[,)])/g)].forEach(m => usedKeys.add(m[1]));
   [...src.matchAll(/key:'([A-Za-z0-9_]+)'/g)].forEach(m => usedKeys.add(m[1]));
   [...src.matchAll(/'(err[A-Za-z0-9]+|res[A-Za-z0-9]+|lbl[A-Za-z0-9]+)'/g)].forEach(m => usedKeys.add(m[1]));
 });
@@ -587,6 +587,93 @@ ok('all module i18n keys defined', missingKeys.length === 0, missingKeys.join(',
   const missing = roots.filter(r => vm.runInContext('typeof ' + r, c2) === 'undefined');
   ok('all onclick handlers resolvable', missing.length === 0, missing.join(','));
 })();
+
+// ================= 1.3.0 新功能 =================
+// 汇率编辑：saveRates / loadRates / resetRates
+(function(){
+  const origData = Object.assign({}, G.localStorage._d || {});
+  G.localStorage.removeItem('calc-rates');
+  G.fun.saveRates({ USD: 7.5, EUR: 8.0 });
+  const loaded = G.fun.loadRates();
+  ok('fun saveRates/loadRates roundtrip', loaded.USD === 7.5 && loaded.EUR === 8.0, JSON.stringify(loaded));
+  G.fun.resetRates();
+  const afterReset = G.fun.loadRates();
+  ok('fun resetRates restores defaults', afterReset.USD === 7.20 && afterReset.EUR === 7.80, JSON.stringify(afterReset));
+  G.fun.saveRates({ USD: -1, EUR: 0 });
+  ok('fun saveRates rejects non-positive', G.fun.loadRates().USD === 7.20, JSON.stringify(G.fun.loadRates()));
+  // 恢复初始 localStorage 数据
+  Object.keys(origData).forEach(k => G.localStorage.setItem(k, origData[k]));
+})();
+
+// 数论分解自检
+ok('nt factorizeChecked 360 ok', (() => {
+  const r = G.numbertheory.factorizeChecked(360n);
+  return r.ok && r.factors.map(String).join(',') === '2,2,2,3,3,5';
+})());
+ok('nt factorizeChecked big semiprime ok', (() => {
+  const r = G.numbertheory.factorizeChecked(1000000007n * 1000000009n);
+  return r.ok && r.factors.map(String).join(',') === '1000000007,1000000009';
+})());
+ok('nt factorizeChecked 1 returns empty ok', (() => {
+  const r = G.numbertheory.factorizeChecked(1n);
+  return r.ok && r.factors.length === 0;
+})());
+
+// DEG 持久化
+(function(){
+  G.localStorage.removeItem('calc-deg');
+  G.calc.degMode = true;
+  G.calc.toggleDeg();
+  ok('deg toggle stores 0 in localStorage', G.localStorage.getItem('calc-deg') === '0', JSON.stringify(G.localStorage._d));
+  G.calc.degMode = true;
+  G.calc.loadDegMode();
+  ok('deg loadDegMode restores RAD', G.calc.degMode === false);
+  G.calc.toggleDeg();
+  ok('deg toggle back to DEG stores 1', G.localStorage.getItem('calc-deg') === '1');
+  G.localStorage.removeItem('calc-deg');
+})();
+
+// i18n 文档语言同步
+ok('i18n htmlLang mapping', G.i18n.htmlLang('zh') === 'zh-CN' && G.i18n.htmlLang('en') === 'en' && G.i18n.htmlLang('hi') === 'hi' && G.i18n.htmlLang('es') === 'es');
+
+// 教程数值方法：Richardson 外推与自适应积分
+const tDeriv = G.tutorial.data.calculus[0];
+ok('tutorial derivative Richardson x^3@2 ~12', /12\.0/.test(tDeriv.solve({ df:'x^3', dx:'2' })), tDeriv.solve({ df:'x^3', dx:'2' }));
+const tInt = G.tutorial.data.calculus[1];
+ok('tutorial integral adaptive 1/x [1,2] ~0.6931', /0\.6931/.test(tInt.solve({ ifn:'1/x', ia:'1', ib:'2' })), tInt.solve({ ifn:'1/x', ia:'1', ib:'2' }));
+ok('tutorial integral reports error estimate', /0\.0000|e-/.test(tInt.solve({ ifn:'1/x', ia:'1', ib:'2' })), tInt.solve({ ifn:'1/x', ia:'1', ib:'2' }));
+
+// 描述统计数据量上限
+resetEls();
+G.statistics.type = 'descriptive';
+setInputs({ s_data: Array.from({length: 10001}, (_, i) => i).join(',') });
+G.statistics.calculate();
+out = G.document.getElementById('statResult').textContent;
+ok('stats data limit >10000 rejects', /10000/.test(out), out.slice(0, 80));
+
+// 无障碍与语义
+ok('html has role=tablist', /role="tablist"/.test(html));
+ok('html has aria-selected on nav tabs', (html.match(/aria-selected="/g) || []).length >= 11);
+ok('html has aria-live on result divs', (html.match(/aria-live="polite"/g) || []).length >= 7);
+ok('html has aria-label on symbol buttons', (html.match(/aria-label="/g) || []).length >= 30);
+ok('html has aria-expanded on lang button', /aria-expanded=/.test(html));
+ok('html has aria-haspopup on lang button', /aria-haspopup=/.test(html));
+ok('html has menuitemradio roles', /role="menuitemradio"/.test(html));
+ok('html has rates editor container', /id="funRatesEditor"/.test(html));
+
+// 新增 i18n key 四语齐全
+['lblRatesEdit','lblRateUSD','lblRateEUR','lblRateGBP','lblRateJPY','lblRateKRW','lblRateHKD','lblRateTWD',
+ 'btnSaveRates','btnResetRates','msgRatesSaved','lblDeg','lblRad','btnDegHint','lblErrEstimate',
+ 'lblConvergenceNote','lblDataTooMany','errRatesInvalid','errFactorFailed'].forEach(k => {
+  ['zh','en','hi','es'].forEach(lang => {
+    ok('i18n key ' + k + ' in ' + lang, !!(G.i18n.translations[lang][k]));
+  });
+});
+
+// 无用 i18n 键已删除
+['explanation','lblAngle','lblUpper','lblLower','lblExprF','lblX0','lblD','resHypotenuse','resModpow','resResult','errNonNegExp','errModZero'].forEach(k => {
+  ok('i18n key removed: ' + k, !(k in G.i18n.translations.zh));
+});
 
 // ================= report =================
 console.log('\n===== 测试结果 =====');

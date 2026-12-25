@@ -197,6 +197,18 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .swap-btn:hover{background:var(--brand-dark)}
 
 .toolbar{display:flex;gap:8px;margin-bottom:12px}
+.rates-editor:empty{display:none}
+.rates-editor{margin:10px 0 12px;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:9px}
+.eq-type-sub{margin-bottom:8px}
+.hint-inline{font-size:12px;color:var(--text-dim)}
+.rates-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px}
+.rates-grid .eq-input{margin-bottom:0}
+.rate-actions{display:flex;gap:8px}
+.rate-actions .action-btn{margin-top:0;font-size:13px;padding:8px 12px}
+.btn-copy{cursor:pointer}
+.eq-result.copyable:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.lang-btn[aria-expanded="true"]{background:rgba(255,255,255,.34)}
+.deg-toggle:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .toolbar .action-btn{margin-top:0}
 
 @media(max-width:480px){
@@ -221,31 +233,31 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <header class="header">
   <h1 data-i18n="title">高级计算器</h1>
   <div class="header-right">
-    <button type="button" class="deg-toggle" onclick="calc.toggleDeg()" title="DEG / RAD">DEG</button>
+    <button type="button" class="deg-toggle" onclick="calc.toggleDeg()" title="DEG / RAD" aria-label="DEG / RAD">DEG</button>
     <div class="lang-wrap">
-      <button type="button" class="lang-btn" onclick="toggleLangMenu(event)" data-i18n="lang">语言</button>
-      <div class="lang-menu" id="langMenu">
-        <button type="button" onclick="setLanguage('zh')">中文</button>
-        <button type="button" onclick="setLanguage('en')">English</button>
-        <button type="button" onclick="setLanguage('hi')">हिन्दी</button>
-        <button type="button" onclick="setLanguage('es')">Español</button>
+      <button type="button" class="lang-btn" onclick="toggleLangMenu(event)" aria-haspopup="true" aria-expanded="false" aria-controls="langMenu" data-i18n="lang">语言</button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <button type="button" role="menuitemradio" aria-checked="true" onclick="setLanguage('zh')">中文</button>
+        <button type="button" role="menuitemradio" aria-checked="false" onclick="setLanguage('en')">English</button>
+        <button type="button" role="menuitemradio" aria-checked="false" aria-label="हिन्दी" onclick="setLanguage('hi')">हिन्दी</button>
+        <button type="button" role="menuitemradio" aria-checked="false" onclick="setLanguage('es')">Español</button>
       </div>
     </div>
   </div>
 </header>
 
-<nav class="nav" id="nav">
-  <button type="button" class="active" data-panel="basic" onclick="switchPanel('basic')" data-i18n="basic">基础</button>
-  <button type="button" data-panel="scientific" onclick="switchPanel('scientific')" data-i18n="scientific">科学</button>
-  <button type="button" data-panel="equation" onclick="switchPanel('equation')" data-i18n="equation">方程</button>
-  <button type="button" data-panel="matrix" onclick="switchPanel('matrix')" data-i18n="matrix">矩阵</button>
-  <button type="button" data-panel="geometry" onclick="switchPanel('geometry')" data-i18n="geometry">几何</button>
-  <button type="button" data-panel="statistics" onclick="switchPanel('statistics')" data-i18n="statistics">概率统计</button>
-  <button type="button" data-panel="numbertheory" onclick="switchPanel('numbertheory')" data-i18n="numbertheory">数论</button>
-  <button type="button" data-panel="converter" onclick="switchPanel('converter')" data-i18n="converter">转换</button>
-  <button type="button" data-panel="fun" onclick="switchPanel('fun')" data-i18n="fun">趣味</button>
-  <button type="button" data-panel="history" onclick="switchPanel('history')" data-i18n="history">历史</button>
-  <button type="button" data-panel="tutorial" onclick="switchPanel('tutorial')" data-i18n="tutorial">教程</button>
+<nav class="nav" id="nav" role="tablist" aria-label="calculator panels">
+  <button type="button" class="active" role="tab" aria-selected="true" data-panel="basic" onclick="switchPanel('basic')" data-i18n="basic">基础</button>
+  <button type="button" role="tab" aria-selected="false" data-panel="scientific" onclick="switchPanel('scientific')" data-i18n="scientific">科学</button>
+  <button type="button" role="tab" aria-selected="false" data-panel="equation" onclick="switchPanel('equation')" data-i18n="equation">方程</button>
+  <button type="button" role="tab" aria-selected="false" data-panel="matrix" onclick="switchPanel('matrix')" data-i18n="matrix">矩阵</button>
+  <button type="button" role="tab" aria-selected="false" data-panel="geometry" onclick="switchPanel('geometry')" data-i18n="geometry">几何</button>
+  <button type="button" role="tab" aria-selected="false" data-panel="statistics" onclick="switchPanel('statistics')" data-i18n="statistics">概率统计</button>
+  <button type="button" role="tab" aria-selected="false" data-panel="numbertheory" onclick="switchPanel('numbertheory')" data-i18n="numbertheory">数论</button>
+  <button type="button" role="tab" aria-selected="false" data-panel="converter" onclick="switchPanel('converter')" data-i18n="converter">转换</button>
+  <button type="button" role="tab" aria-selected="false" data-panel="fun" onclick="switchPanel('fun')" data-i18n="fun">趣味</button>
+  <button type="button" role="tab" aria-selected="false" data-panel="history" onclick="switchPanel('history')" data-i18n="history">历史</button>
+  <button type="button" role="tab" aria-selected="false" data-panel="tutorial" onclick="switchPanel('tutorial')" data-i18n="tutorial">教程</button>
 </nav>
 
 <!-- 基础计算 -->
@@ -255,28 +267,28 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   </div>
   <div class="btn-grid">
     <button type="button" class="btn btn-clear" onclick="calc.clear()" data-i18n="opClear">AC</button>
-    <button type="button" class="btn btn-fn" onclick="calc.negate()" data-i18n="opNegate">±</button>
-    <button type="button" class="btn btn-fn" onclick="calc.percent()" data-i18n="opPercent">%</button>
-    <button type="button" class="btn btn-op" onclick="calc.append('÷')" data-i18n="opDiv">÷</button>
+    <button type="button" class="btn btn-fn" aria-label="negate" onclick="calc.negate()" data-i18n="opNegate">±</button>
+    <button type="button" class="btn btn-fn" aria-label="percent" onclick="calc.percent()" data-i18n="opPercent">%</button>
+    <button type="button" class="btn btn-op" aria-label="divide" onclick="calc.append('÷')" data-i18n="opDiv">÷</button>
 
     <button type="button" class="btn btn-num" onclick="calc.append('7')">7</button>
     <button type="button" class="btn btn-num" onclick="calc.append('8')">8</button>
     <button type="button" class="btn btn-num" onclick="calc.append('9')">9</button>
-    <button type="button" class="btn btn-op" onclick="calc.append('×')" data-i18n="opMul">×</button>
+    <button type="button" class="btn btn-op" aria-label="multiply" onclick="calc.append('×')" data-i18n="opMul">×</button>
 
     <button type="button" class="btn btn-num" onclick="calc.append('4')">4</button>
     <button type="button" class="btn btn-num" onclick="calc.append('5')">5</button>
     <button type="button" class="btn btn-num" onclick="calc.append('6')">6</button>
-    <button type="button" class="btn btn-op" onclick="calc.append('−')" data-i18n="opSub">−</button>
+    <button type="button" class="btn btn-op" aria-label="subtract" onclick="calc.append('−')" data-i18n="opSub">−</button>
 
     <button type="button" class="btn btn-num" onclick="calc.append('1')">1</button>
     <button type="button" class="btn btn-num" onclick="calc.append('2')">2</button>
     <button type="button" class="btn btn-num" onclick="calc.append('3')">3</button>
-    <button type="button" class="btn btn-op" onclick="calc.append('+')" data-i18n="opAdd">+</button>
+    <button type="button" class="btn btn-op" aria-label="add" onclick="calc.append('+')" data-i18n="opAdd">+</button>
 
     <button type="button" class="btn btn-num btn-span2" onclick="calc.append('0')">0</button>
-    <button type="button" class="btn btn-num" onclick="calc.append('.')" data-i18n="opDot">.</button>
-    <button type="button" class="btn btn-eq" onclick="calc.calculate()" data-i18n="opEq">=</button>
+    <button type="button" class="btn btn-num" aria-label="decimal" onclick="calc.append('.')" data-i18n="opDot">.</button>
+    <button type="button" class="btn btn-eq" aria-label="equals" onclick="calc.calculate()" data-i18n="opEq">=</button>
   </div>
 </section>
 
@@ -287,31 +299,31 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   </div>
   <div class="btn-grid">
     <button type="button" class="btn btn-clear" onclick="calc.clear()" data-i18n="opClear">AC</button>
-    <button type="button" class="btn btn-back" onclick="calc.backspace()" data-i18n="opBack">⌫</button>
-    <button type="button" class="btn btn-fn" onclick="calc.append('(')" data-i18n="opLP">(</button>
-    <button type="button" class="btn btn-fn" onclick="calc.append(')')" data-i18n="opRP">)</button>
+    <button type="button" class="btn btn-back" aria-label="backspace" onclick="calc.backspace()" data-i18n="opBack">⌫</button>
+    <button type="button" class="btn btn-fn" aria-label="left parenthesis" onclick="calc.append('(')" data-i18n="opLP">(</button>
+    <button type="button" class="btn btn-fn" aria-label="right parenthesis" onclick="calc.append(')')" data-i18n="opRP">)</button>
 
     <button type="button" class="btn btn-num" onclick="calc.append('7')">7</button>
     <button type="button" class="btn btn-num" onclick="calc.append('8')">8</button>
     <button type="button" class="btn btn-num" onclick="calc.append('9')">9</button>
-    <button type="button" class="btn btn-op" onclick="calc.append('÷')" data-i18n="opDiv">÷</button>
+    <button type="button" class="btn btn-op" aria-label="divide" onclick="calc.append('÷')" data-i18n="opDiv">÷</button>
 
     <button type="button" class="btn btn-num" onclick="calc.append('4')">4</button>
     <button type="button" class="btn btn-num" onclick="calc.append('5')">5</button>
     <button type="button" class="btn btn-num" onclick="calc.append('6')">6</button>
-    <button type="button" class="btn btn-op" onclick="calc.append('×')" data-i18n="opMul">×</button>
+    <button type="button" class="btn btn-op" aria-label="multiply" onclick="calc.append('×')" data-i18n="opMul">×</button>
 
     <button type="button" class="btn btn-num" onclick="calc.append('1')">1</button>
     <button type="button" class="btn btn-num" onclick="calc.append('2')">2</button>
     <button type="button" class="btn btn-num" onclick="calc.append('3')">3</button>
-    <button type="button" class="btn btn-op" onclick="calc.append('−')" data-i18n="opSub">−</button>
+    <button type="button" class="btn btn-op" aria-label="subtract" onclick="calc.append('−')" data-i18n="opSub">−</button>
 
     <button type="button" class="btn btn-num" onclick="calc.append('0')">0</button>
-    <button type="button" class="btn btn-num" onclick="calc.append('.')" data-i18n="opDot">.</button>
-    <button type="button" class="btn btn-fn" onclick="calc.negate()" data-i18n="opNegate">±</button>
-    <button type="button" class="btn btn-op" onclick="calc.append('+')" data-i18n="opAdd">+</button>
+    <button type="button" class="btn btn-num" aria-label="decimal" onclick="calc.append('.')" data-i18n="opDot">.</button>
+    <button type="button" class="btn btn-fn" aria-label="negate" onclick="calc.negate()" data-i18n="opNegate">±</button>
+    <button type="button" class="btn btn-op" aria-label="add" onclick="calc.append('+')" data-i18n="opAdd">+</button>
 
-    <button type="button" class="btn btn-eq btn-span4" onclick="calc.calculate()" data-i18n="opEq">=</button>
+    <button type="button" class="btn btn-eq btn-span4" aria-label="equals" onclick="calc.calculate()" data-i18n="opEq">=</button>
   </div>
   <div class="sci-grid">
     <button type="button" class="sci-btn" onclick="calc.sciFunc('sin')" data-i18n="opSin">sin</button>
@@ -323,26 +335,26 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
     <button type="button" class="sci-btn" onclick="calc.sciFunc('atan')" data-i18n="opAtan">tan⁻¹</button>
     <button type="button" class="sci-btn" onclick="calc.sciFunc('ln')" data-i18n="opLn">ln</button>
     <button type="button" class="sci-btn" onclick="calc.sciFunc('log')" data-i18n="opLog">log</button>
-    <button type="button" class="sci-btn" onclick="calc.sciFunc('sqrt')" data-i18n="opSqrt">√</button>
-    <button type="button" class="sci-btn" onclick="calc.sciFunc('abs')" data-i18n="opAbs">|x|</button>
+    <button type="button" class="sci-btn" aria-label="square root" onclick="calc.sciFunc('sqrt')" data-i18n="opSqrt">√</button>
+    <button type="button" class="sci-btn" aria-label="absolute value" onclick="calc.sciFunc('abs')" data-i18n="opAbs">|x|</button>
 
-    <button type="button" class="sci-btn" onclick="calc.sciFunc('square')" data-i18n="opSquare">x²</button>
-    <button type="button" class="sci-btn" onclick="calc.sciFunc('cube')" data-i18n="opCube">x³</button>
-    <button type="button" class="sci-btn" onclick="calc.sciFunc('pow')" data-i18n="opPow">xʸ</button>
-    <button type="button" class="sci-btn" onclick="calc.sciFunc('factorial')" data-i18n="opFact">n!</button>
-    <button type="button" class="sci-btn" onclick="calc.sciFunc('reciprocal')" data-i18n="opRecip">1/x</button>
+    <button type="button" class="sci-btn" aria-label="x squared" onclick="calc.sciFunc('square')" data-i18n="opSquare">x²</button>
+    <button type="button" class="sci-btn" aria-label="x cubed" onclick="calc.sciFunc('cube')" data-i18n="opCube">x³</button>
+    <button type="button" class="sci-btn" aria-label="x to the y" onclick="calc.sciFunc('pow')" data-i18n="opPow">xʸ</button>
+    <button type="button" class="sci-btn" aria-label="factorial" onclick="calc.sciFunc('factorial')" data-i18n="opFact">n!</button>
+    <button type="button" class="sci-btn" aria-label="reciprocal" onclick="calc.sciFunc('reciprocal')" data-i18n="opRecip">1/x</button>
 
-    <button type="button" class="sci-btn" onclick="calc.append('π')" data-i18n="opPi">π</button>
-    <button type="button" class="sci-btn" onclick="calc.append('e')" data-i18n="opE">e</button>
-    <button type="button" class="sci-btn" onclick="calc.sciFunc('exp')" data-i18n="opExp">eˣ</button>
-    <button type="button" class="sci-btn" onclick="calc.sciFunc('10x')" data-i18n="opPow10">10ˣ</button>
-    <button type="button" class="sci-btn" onclick="calc.sciFunc('2x')" data-i18n="opPow2">2ˣ</button>
+    <button type="button" class="sci-btn" aria-label="pi" onclick="calc.append('π')" data-i18n="opPi">π</button>
+    <button type="button" class="sci-btn" aria-label="e constant" onclick="calc.append('e')" data-i18n="opE">e</button>
+    <button type="button" class="sci-btn" aria-label="e to the x" onclick="calc.sciFunc('exp')" data-i18n="opExp">eˣ</button>
+    <button type="button" class="sci-btn" aria-label="10 to the x" onclick="calc.sciFunc('10x')" data-i18n="opPow10">10ˣ</button>
+    <button type="button" class="sci-btn" aria-label="2 to the x" onclick="calc.sciFunc('2x')" data-i18n="opPow2">2ˣ</button>
 
-    <button type="button" class="sci-btn" onclick="calc.sciFunc('ceil')" data-i18n="opCeil">⌈x⌉</button>
-    <button type="button" class="sci-btn" onclick="calc.sciFunc('floor')" data-i18n="opFloor">⌊x⌋</button>
-    <button type="button" class="sci-btn" onclick="calc.backspace()" data-i18n="opBack">⌫</button>
+    <button type="button" class="sci-btn" aria-label="ceil" onclick="calc.sciFunc('ceil')" data-i18n="opCeil">⌈x⌉</button>
+    <button type="button" class="sci-btn" aria-label="floor" onclick="calc.sciFunc('floor')" data-i18n="opFloor">⌊x⌋</button>
+    <button type="button" class="sci-btn" aria-label="backspace" onclick="calc.backspace()" data-i18n="opBack">⌫</button>
     <button type="button" class="sci-btn" onclick="calc.clear()" data-i18n="opClear">AC</button>
-    <button type="button" class="sci-btn" onclick="calc.calculate()" data-i18n="opEq">=</button>
+    <button type="button" class="sci-btn" aria-label="equals" onclick="calc.calculate()" data-i18n="opEq">=</button>
   </div>
 </section>
 
@@ -355,7 +367,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   </div>
   <div id="eqInputs"></div>
   <button type="button" class="action-btn" onclick="equation.solve()" data-i18n="solve">求解</button>
-  <div class="eq-result" id="eqResult"></div>
+  <div class="eq-result" id="eqResult" aria-live="polite"></div>
 </section>
 
 <!-- 矩阵运算 -->
@@ -369,7 +381,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   </div>
   <div id="matrixInputs"></div>
   <button type="button" class="action-btn" onclick="matrix.calculate()" data-i18n="calculate">计算</button>
-  <div class="eq-result" id="matrixResult"></div>
+  <div class="eq-result" id="matrixResult" aria-live="polite"></div>
 </section>
 
 <!-- 几何计算 -->
@@ -390,7 +402,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   </div>
   <div id="geoInputs"></div>
   <button type="button" class="action-btn" onclick="geometry.calculate()" data-i18n="calculate">计算</button>
-  <div class="eq-result" id="geoResult"></div>
+  <div class="eq-result" id="geoResult" aria-live="polite"></div>
 </section>
 
 <!-- 概率统计 -->
@@ -405,7 +417,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   </div>
   <div id="statInputs"></div>
   <button type="button" class="action-btn" onclick="statistics.calculate()" data-i18n="calculate">计算</button>
-  <div class="eq-result" id="statResult"></div>
+  <div class="eq-result" id="statResult" aria-live="polite"></div>
 </section>
 
 <!-- 数论 -->
@@ -420,7 +432,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   </div>
   <div id="ntInputs"></div>
   <button type="button" class="action-btn" onclick="numbertheory.calculate()" data-i18n="calculate">计算</button>
-  <div class="eq-result" id="ntResult"></div>
+  <div class="eq-result" id="ntResult" aria-live="polite"></div>
 </section>
 
 <!-- 单位转换 -->
@@ -441,11 +453,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   </div>
   <div class="converter-row">
     <select id="convFrom" aria-label="from"></select>
-    <button type="button" class="swap-btn" onclick="converter.swap()" data-i18n="swap">⇄</button>
+    <button type="button" class="swap-btn" aria-label="swap units" onclick="converter.swap()" data-i18n="swap">⇄</button>
     <select id="convTo" aria-label="to"></select>
   </div>
   <button type="button" class="action-btn" onclick="converter.convert()" data-i18n="calculate">计算</button>
-  <div class="eq-result" id="convResult"></div>
+  <div class="eq-result" id="convResult" aria-live="polite"></div>
 </section>
 
 <!-- 趣味工具 -->
@@ -461,8 +473,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
     <button type="button" onclick="fun.setType('tax',this)" data-i18n="tax">个税计算</button>
   </div>
   <div id="funInputs"></div>
+  <div id="funRatesEditor" class="rates-editor"></div>
   <button type="button" class="action-btn" onclick="fun.calculate()" data-i18n="calculate">计算</button>
-  <div class="eq-result" id="funResult"></div>
+  <div class="eq-result" id="funResult" aria-live="polite"></div>
 </section>
 
 <!-- 历史记录 -->
@@ -503,12 +516,16 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 // ===== 面板切换（不重建输入，保留用户已填内容）=====
 function switchPanel(name){
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.nav button').forEach(b => {
+    b.classList.remove('active');
+    b.setAttribute('aria-selected', 'false');
+  });
   const panel = document.getElementById('panel-' + name);
   const btn = document.querySelector(`.nav [data-panel="${name}"]`);
   if(panel) panel.classList.add('active');
   if(btn){
     btn.classList.add('active');
+    btn.setAttribute('aria-selected', 'true');
     if(btn.scrollIntoView) btn.scrollIntoView({block:'nearest', inline:'center'});
   }
   if(name === 'history') renderHistory();
@@ -530,14 +547,29 @@ function restoreFieldValues(map){
 // ===== 语言 =====
 function toggleLangMenu(e){
   if(e) e.stopPropagation();
-  document.getElementById('langMenu').classList.toggle('open');
+  const menu = document.getElementById('langMenu');
+  const open = menu.classList.toggle('open');
+  const btn = document.querySelector('.lang-btn');
+  if(btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if(open){
+    const items = menu.querySelectorAll('[role="menuitemradio"]');
+    const cur = [...items].find(b => b.classList.contains('current')) || items[0];
+    if(cur && cur.focus) cur.focus();
+  }
+}
+function closeLangMenu(){
+  const menu = document.getElementById('langMenu');
+  if(!menu) return;
+  menu.classList.remove('open');
+  const btn = document.querySelector('.lang-btn');
+  if(btn){ btn.setAttribute('aria-expanded', 'false'); if(btn.focus) btn.focus(); }
 }
 function setLanguage(lang){
   const saved = snapshotFieldValues();
   const savedConvFrom = document.getElementById('convFrom').value;
   const savedConvTo = document.getElementById('convTo').value;
   i18n.setLang(lang);
-  document.getElementById('langMenu').classList.remove('open');
+  closeLangMenu();
   markCurrentLang();
   // 文案随语言变化的面板需要重渲染
   equation.renderInputs();
@@ -548,17 +580,19 @@ function setLanguage(lang){
   converter.renderUnits();
   fun.renderInputs();
   tutorial.render();
+  renderHistory();
   restoreFieldValues(saved);
   if(savedConvFrom !== '') document.getElementById('convFrom').value = savedConvFrom;
   if(savedConvTo !== '') document.getElementById('convTo').value = savedConvTo;
-  document.querySelectorAll('.deg-toggle').forEach(b => { b.textContent = calc.degMode ? 'DEG' : 'RAD'; });
-  renderHistory();
+  document.querySelectorAll('.deg-toggle').forEach(b => { b.textContent = calc.degMode ? 'DEG' : 'RAD'; b.title = i18n.t('btnDegHint'); });
 }
 function markCurrentLang(){
-  document.querySelectorAll('#langMenu button').forEach(b => b.classList.remove('current'));
   const map = { zh:0, en:1, hi:2, es:3 };
-  const btns = document.querySelectorAll('#langMenu button');
-  if(btns[map[i18n.currentLang]]) btns[map[i18n.currentLang]].classList.add('current');
+  document.querySelectorAll('#langMenu [role="menuitemradio"]').forEach((b, i) => {
+    const cur = i === map[i18n.currentLang];
+    b.classList.toggle('current', cur);
+    b.setAttribute('aria-checked', cur ? 'true' : 'false');
+  });
 }
 
 // ===== 历史记录 =====
@@ -656,18 +690,59 @@ function isTypingTarget(el){
   const tag = el.tagName;
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
 }
+
+// 可复制的计算结果（键盘可达）：Enter / Space 复制，与鼠标点击等价
+function copyResultEl(el){
+  if(!el || !el.textContent) return;
+  copyText(el.textContent);
+}
+
 document.addEventListener('keydown', function(e){
+  // 先处理语言菜单的键盘交互
+  const menu = document.getElementById('langMenu');
+  const menuOpen = menu && menu.classList.contains('open');
+  if(menuOpen){
+    const items = [...menu.querySelectorAll('[role="menuitemradio"]')];
+    const idx = items.indexOf(document.activeElement);
+    if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+      const next = idx < 0 ? 0 : (idx + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+      if(items[next]) items[next].focus();
+      e.preventDefault();
+      return;
+    }
+    if(e.key === 'Escape'){
+      closeLangMenu();
+      e.preventDefault();
+      return;
+    }
+    if(e.key === 'Tab'){
+      closeLangMenu();
+      return;
+    }
+  }
+
   if(e.ctrlKey || e.metaKey || e.altKey) return;
   if(e.key && /^F\d{1,2}$/.test(e.key)) return;
 
+  // Alt+D 切换 DEG / RAD
   const active = document.querySelector('.panel.active');
   if(!active) return;
   const panelId = active.id;
+
+  // 焦点在结果/按钮等非输入元素上时，Enter/Space 触发对应操作
+  const target = document.activeElement;
+  if(target && target.classList && target.classList.contains('eq-result') && target.classList.contains('copyable')){
+    if(e.key === 'Enter' || e.key === ' '){
+      copyResultEl(target);
+      e.preventDefault();
+      return;
+    }
+  }
+
   const inCalc = panelId === 'panel-basic' || panelId === 'panel-scientific';
 
   // 计算器面板：非输入框内时才做全局按键捕获
   if(inCalc){
-    const target = document.activeElement;
     const typing = isTypingTarget(target) && !(target && target.classList && target.classList.contains('calc-display'));
     if(typing) return;
     const k = e.key;
@@ -688,11 +763,10 @@ document.addEventListener('keydown', function(e){
 
   // 其它面板：Enter 触发计算（输入框内也允许），Esc 收起语言菜单
   if(e.key === 'Escape'){
-    document.getElementById('langMenu').classList.remove('open');
+    if(menuOpen) closeLangMenu();
     return;
   }
   if(e.key === 'Enter'){
-    const target = document.activeElement;
     if(target && target.tagName === 'TEXTAREA') return;
     const map = {
       'panel-equation': () => equation.solve(),
@@ -709,13 +783,23 @@ document.addEventListener('keydown', function(e){
   }
 });
 
+// 局部的 Alt+D 快捷键（不与 Alt+Space 等系统组合冲突）
+document.addEventListener('keydown', function(e){
+  if(e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'd' || e.key === 'D')){
+    calc.toggleDeg();
+    toast(calc.degMode ? i18n.t('lblDeg') : i18n.t('lblRad'));
+    e.preventDefault();
+  }
+});
+
 // ===== 初始化 =====
 document.addEventListener('DOMContentLoaded', function(){
   i18n.updateUI();
   markCurrentLang();
   calc.loadHistory();
+  calc.loadDegMode();
   calc.updateDisplay();
-  document.querySelectorAll('.deg-toggle').forEach(b => { b.textContent = calc.degMode ? 'DEG' : 'RAD'; });
+  document.querySelectorAll('.deg-toggle').forEach(b => { b.textContent = calc.degMode ? 'DEG' : 'RAD'; b.title = i18n.t('btnDegHint'); });
   equation.renderInputs();
   matrix.renderInputs();
   geometry.renderInputs();
@@ -725,17 +809,18 @@ document.addEventListener('DOMContentLoaded', function(){
   fun.renderInputs();
   tutorial.render();
   renderHistory();
+  markCurrentLang();
 });
 
 // 点击外部关闭语言菜单
 document.addEventListener('click', function(e){
   const menu = document.getElementById('langMenu');
   if(!menu) return;
-  if(!e.target.closest('.lang-wrap')) menu.classList.remove('open');
+  if(!e.target.closest('.lang-wrap')) closeLangMenu();
 
   // 点击结果框复制结果文本
   const res = e.target.closest('.eq-result.copyable');
-  if(res && res.textContent) copyText(res.textContent);
+  if(res && res.textContent) copyResultEl(res);
 });
 </script>
 </body>

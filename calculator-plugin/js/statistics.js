@@ -160,6 +160,8 @@ const statistics = {
 
   parseData(raw){
     const parts = String(raw || '').split(/[,，;；\s]+/).filter(s => s !== '');
+    // 上限保护：避免超大数据量拖慢排序与渲染
+    if(parts.length > 10000) return {ok:false, key:'lblDataTooMany'};
     const out = [];
     for(const p of parts){
       const v = Number(p);

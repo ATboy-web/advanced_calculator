@@ -1,5 +1,41 @@
 # 更新日志
 
+## V1.3.0 (2026-12-24)
+
+针对上一轮审查列出的 11 项可进步点全部落地：可编辑汇率、完整键盘与无障碍、DEG 记忆、自适应数值方法、数论分解自检、死键清理与文档订正。
+
+### 功能与交互
+
+- **可编辑汇率** — 汇率面板新增编辑器（7 种货币对 CNY），保存到 `localStorage`（`fun.saveRates` / `loadRates` / `resetRates`），非法值（≤0、非数字）拦截并本地化提示。
+- **重复按等号**（1.2.0 已有）保持并通过回归覆盖。
+- **DEG/RAD 持久化** — `localStorage` 存 `calc-deg`，重开插件恢复；新增 `Alt+D` 快捷键并 toast 提示。
+- **教程数值方法升级** — 导数改用中心差分 + Richardson 外推并输出误差估计；定积分改用自适应 Simpson（递归细分，容差 1e-9），`∫1/x [1,2]` 得 `0.69314718056` 并附误差估计。
+
+### 无障碍与语义
+
+- **结果框可聚焦** — `tabindex="0"` + `role="button"` + `aria-label`，支持 Enter/Space 复制；鼠标点击行为不变。
+- **导航语义** — `role="tablist"`、每个 tab `role="tab"` + `aria-selected`，`switchPanel` 同步更新。
+- **语言菜单语义** — 按钮 `aria-haspopup`/`aria-expanded`，菜单项 `role="menuitemradio"` + `aria-checked`，支持 `↑`/`↓`、`Esc`、`Tab` 键盘操作与焦点回退。
+- **结果区域** — 7 个 `.eq-result` 容器加 `aria-live="polite"`，读屏可播报计算结果。
+- **按钮语义化** — 27 条规则给符号按钮（`÷ × − + . = ⌫ ± % ( ) √ π ⇄`、科学函数、语言项）补 `aria-label`，全站 149 个按钮 0 个缺可读标签。
+- **文档语言同步** — `i18n.updateUI()` 同时更新 `<html lang>` 与 `<title>`。
+
+### 正确性与安全
+
+- **数论分解自检** — 新增 `factorizeChecked()`：校验因子乘积等于 n 且每个因子都是素数；自检失败时显示 `errFactorFailed` 而不是静默返回错误分解。
+- **统计描述数据上限** — 数据量超过 10000 个时明确报错（`lblDataTooMany`），避免排序/渲染卡顿。
+- **`Util.num` 新增 `nonzero` 选项** — 统一除零校验入口，返回 `errDivZero`。
+- **死键清理** — 删除 12 个未引用 i18n 键（`explanation`、`lblAngle`、`lblUpper`、`lblLower`、`lblExprF`、`lblX0`、`lblD`、`resHypotenuse`、`resModpow`、`resResult`、`errNonNegExp`、`errModZero`）；新增 19 个键四语齐全。
+- **删除 `calc.lastResult` 无用字段**。
+
+### 文档与工程
+
+- README 明确声明「不包含桌面版 Electron 的绘图/3D/微积分/代数扩展/应用数学面板」，避免与桌面版对比产生误解。
+- README 快捷键表补充 `Alt+D`、语言菜单方向键、结果框键盘复制；功能表与版本说明同步到 1.3.0。
+- 回归测试 172 → **282 项**（新增汇率编辑、DEG 持久化、分解自检、自适应积分、数据上限、ARIA 属性、新 i18n 键四语齐全、死键删除等断言）。
+
+---
+
 ## V1.2.0 (2026-12-24)
 
 在 1.1.0 基础上做全面优化：修复统计学大参数溢出缺陷、统一输入渲染与交互，清理死代码并规范行尾。

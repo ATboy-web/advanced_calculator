@@ -35,6 +35,7 @@ const Util = {
     if(opts.min !== undefined && v < opts.min) return {ok:false, key:'errOutOfRange'};
     if(opts.max !== undefined && v > opts.max) return {ok:false, key:'errOutOfRange'};
     if(opts.positive && !(v > 0)) return {ok:false, key:'errOutOfRange'};
+    if(opts.nonzero && v === 0) return {ok:false, key:'errDivZero'};
     return {ok:true, value:v};
   },
   // Parse an integer string in base 2..16 into BigInt, with strict digit validation
@@ -87,12 +88,19 @@ const Util = {
     el.style.display = 'block';
     el.title = i18n.t('btnCopy');
     el.classList.add('copyable');
+    el.setAttribute('tabindex', '0');
+    el.setAttribute('role', 'button');
+    el.setAttribute('aria-label', text.slice(0, 120) + ' — ' + i18n.t('btnCopy'));
   },
   showError(el, key, params){
     if(!el) return;
-    el.textContent = i18n.t('err') + ': ' + i18n.t(key || 'errParse', params);
+    const text = i18n.t('err') + ': ' + i18n.t(key || 'errParse', params);
+    el.textContent = text;
     el.style.display = 'block';
     el.title = i18n.t('btnCopy');
     el.classList.add('copyable');
+    el.setAttribute('tabindex', '0');
+    el.setAttribute('role', 'button');
+    el.setAttribute('aria-label', text.slice(0, 120) + ' — ' + i18n.t('btnCopy'));
   }
 };

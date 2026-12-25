@@ -63,11 +63,17 @@ const fun = {
       };
     });
     Util.renderFields(host, fields);
-    if(this.type === 'currency' && host){
-      const hint = document.createElement('div');
-      hint.className = 'hint';
-      hint.textContent = i18n.t('resRatesNote');
-      host.appendChild(hint);
+    if(this.type === 'currency'){
+      if(host){
+        const hint = document.createElement('div');
+        hint.className = 'hint';
+        hint.textContent = i18n.t('resRatesNote');
+        host.appendChild(hint);
+      }
+      this.renderRatesEditor();
+    } else {
+      const ed = document.getElementById('funRatesEditor');
+      if(ed) ed.innerHTML = '';
     }
   },
   readSelect(id){
@@ -235,6 +241,67 @@ const fun = {
       }
     } catch(e){}
     return Object.assign({}, this.defaultRates);
+  },
+
+  saveRates(rates){
+    const clean = {};
+    Object.keys(this.defaultRates).forEach(k => {
+      const v = Number(rates[k]);
+      if(isFinite(v) && v > 0) clean[k] = v;
+    });
+    if(!Object.keys(clean).length) return false;
+    try { localStorage.setItem('calc-rates', JSON.stringify(clean)); return true; }
+    catch(e){ return false; }
+  },
+
+  resetRates(){
+    try { localStorage.removeItem('calc-rates'); return true; }
+    catch(e){ return false; }
+  },
+
+  // 汇率面板：列出所有非基准货币的可编辑汇率（1 外币 = ? CNY）
+  ratesMeta: {
+    USD: 'lblRateUSD', EUR: 'lblRateEUR', GBP: 'lblRateGBP',
+    JPY: 'lblRateJPY', KRW: 'lblRateKRW', HKD: 'lblRateHKD', TWD: 'lblRateTWD'
+  },
+
+  renderRatesEditor(){
+    const host = document.getElementById('funRatesEditor');
+    if(!host) return;
+    const rates = this.loadRates();
+    const curKeys = ['USD','EUR','GBP','JPY','KRW','HKD','TWD'];
+    let html = `<div class="eq-type eq-type-sub"><span class="hint-inline">${Util.esc(i18n.t('lblRatesEdit'))}</span></div><div class="rates-grid">`;
+    curKeys.forEach(k => {
+      html += `<div class="eq-input rate-input"><label for="rate_${k}">${Util.esc(i18n.t(this.ratesMeta[k]))}</label>
+        <input id="rate_${k}" inputmode="decimal" placeholder="${this.defaultRates[k]}" value="${Util.format(rates[k], 8)}"></div>`;
+    });
+    html += `</div>
+      <div class="rate-actions">
+        <button type="button" class="action-btn secondary" onclick="fun.applyRates()">${Util.esc(i18n.t('btnSaveRates'))}</button>
+        <button type="button" class="action-btn danger" onclick="fun.resetRatesAndRender()">${Util.esc(i18n.t('btnResetRates'))}</button>
+      </div>`;
+    host.innerHTML = html;
+  },
+
+  applyRates(){
+    const el = document.getElementById('funResult');
+    const rates = {};
+    for(const k of ['USD','EUR','GBP','JPY','KRW','HKD','TWD']){
+      const node = document.getElementById('rate_' + k);
+      if(!node) return Util.showError(el, 'errInvalidInput');
+      const v = Number(node.value.trim());
+      if(!isFinite(v) || v <= 0) return Util.showError(el, 'errRatesInvalid');
+      rates[k] = v;
+    }
+    if(!this.saveRates(rates)) return Util.showError(el, 'errInvalidInput');
+    Util.showResult(el, i18n.t('msgRatesSaved') + '\n' + i18n.t('lblRatesEdit'));
+  },
+
+  resetRatesAndRender(){
+    this.resetRates();
+    this.renderRatesEditor();
+    const el = document.getElementById('funResult');
+    if(el) el.style.display = 'none';
   },
 
   // RMB uppercase amount; supports BigInt integer part up to ~1e20
