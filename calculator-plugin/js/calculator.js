@@ -4,7 +4,6 @@ const calc = {
   newNumber: true,
   justEvaluated: false,
   lastExpr: '',
-  lastResult: '',
   degMode: true,
   history: [],
   lastError: null,
@@ -206,7 +205,6 @@ const calc = {
     this.newNumber = true;
     this.justEvaluated = false;
     this.lastExpr = '';
-    this.lastResult = '';
     this.lastError = null;
     this.updateDisplay();
   },
@@ -384,8 +382,18 @@ const calc = {
     }
   },
 
+  loadDegMode(){
+    try {
+      const v = localStorage.getItem('calc-deg');
+      if(v === '0') this.degMode = false;
+      else if(v === '1') this.degMode = true;
+    } catch(e){}
+    return this.degMode;
+  },
+
   toggleDeg(){
     this.degMode = !this.degMode;
+    try { localStorage.setItem('calc-deg', this.degMode ? '1' : '0'); } catch(e){}
     const label = this.degMode ? 'DEG' : 'RAD';
     document.querySelectorAll('.deg-toggle').forEach(b => { b.textContent = label; });
     this.updateDisplay();

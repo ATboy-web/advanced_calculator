@@ -71,11 +71,10 @@ const equation = {
     }
 
     if(this.type === 'quadratic'){
-      const a = Util.num('eq_a'), b = Util.num('eq_b'), c = Util.num('eq_c');
-      if(!a.ok) return Util.showError(el, a.key, a.params);
+      const a = Util.num('eq_a', {nonzero:true}), b = Util.num('eq_b'), c = Util.num('eq_c');
+      if(!a.ok) return Util.showError(el, a.key === 'errDivZero' ? 'errA0' : a.key, a.params);
       if(!b.ok) return Util.showError(el, b.key, b.params);
       if(!c.ok) return Util.showError(el, c.key, c.params);
-      if(a.value === 0) return Util.showError(el, 'errA0');
 
       const A = a.value, B = b.value, C = c.value;
       const d = B * B - 4 * A * C;

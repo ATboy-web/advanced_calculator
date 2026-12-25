@@ -99,6 +99,18 @@ const numbertheory = {
     factors.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
     return factors;
   },
+
+  // 分解结果自检：乘积必须等于 n，且每个因子都必须是素数
+  // 返回 {ok:true, factors} 或 {ok:false, reason:'product'|'composite', factors}
+  factorizeChecked(n){
+    const factors = this.primeFactorsBig(n);
+    const product = factors.reduce((a, b) => a * b, 1n);
+    if(product !== n) return { ok:false, reason:'product', factors };
+    for(const f of factors){
+      if(f > 1n && !this.isPrimeBig(f)) return { ok:false, reason:'composite', factors };
+    }
+    return { ok:true, factors };
+  },
   eulerPhiBig(n){
     if(n < 1n) return 0n;
     const factors = [...new Set(this.primeFactorsBig(n).map(String))].map(BigInt);
@@ -131,7 +143,12 @@ const numbertheory = {
       if(prime){
         Util.showResult(el, `${r.value} ${t('resIsPrime')}`);
       } else {
-        const fs = this.primeFactorsBig(n);
+        const checked = this.factorizeChecked(n);
+        if(!checked.ok){
+          // 分解自检失败：宁可报错，也不显示错误分解
+          return Util.showError(el, 'errFactorFailed');
+        }
+        const fs = checked.factors;
         const text = fs.length > 1
           ? `\n${t('resFactorization')}: ${fs.map(String).join(' × ')}`
           : (n > 1n ? '' : '');
@@ -143,7 +160,9 @@ const numbertheory = {
     if(this.type === 'primeFactor'){
       const r = Util.num('nt_n', {integer:true, min:2, max:9007199254740991});
       if(!r.ok) return Util.showError(el, r.key, r.params);
-      const fs = this.primeFactorsBig(BigInt(r.value)).map(String);
+      const checked = this.factorizeChecked(BigInt(r.value));
+      if(!checked.ok) return Util.showError(el, 'errFactorFailed');
+      const fs = checked.factors.map(String);
       const counts = new Map();
       fs.forEach(f => counts.set(f, (counts.get(f) || 0) + 1));
       const text = [...counts.entries()].map(([p, c]) => c > 1 ? `${p}^${c}` : p).join(' × ');
